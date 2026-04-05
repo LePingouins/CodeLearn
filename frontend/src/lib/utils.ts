@@ -7,6 +7,12 @@ export function getLanguageIcon(slug: string): string {
     java: "☕",
     csharp: "🔷",
     cpp: "⚙️",
+    ruby: "💎",
+    go: "🐹",
+    rust: "🦀",
+    typescript: "📘",
+    sql: "🗃️",
+    "ai-prompting": "🤖",
   };
   return icons[slug] || "📝";
 }

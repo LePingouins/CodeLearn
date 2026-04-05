@@ -10,7 +10,9 @@ import {
   Shield,
   Zap,
   Users,
+  Globe,
 } from "lucide-react";
+import { useLocale } from "@/context/LocaleContext";
 
 const languages = [
   { name: "HTML", color: "#E34F26", icon: "🌐" },
@@ -20,6 +22,12 @@ const languages = [
   { name: "Java", color: "#ED8B00", icon: "☕" },
   { name: "C#", color: "#239120", icon: "🔷" },
   { name: "C++", color: "#00599C", icon: "⚙️" },
+  { name: "Ruby", color: "#CC342D", icon: "💎" },
+  { name: "Go", color: "#00ADD8", icon: "🐹" },
+  { name: "Rust", color: "#CE422B", icon: "🦀" },
+  { name: "TypeScript", color: "#3178C6", icon: "📘" },
+  { name: "SQL", color: "#F29111", icon: "🗃️" },
+  { name: "AI Prompting", color: "#8B5CF6", icon: "🤖" },
 ];
 
 const features = [
@@ -62,6 +70,8 @@ const features = [
 ];
 
 export default function LandingPage() {
+  const { locale, setLocale, t } = useLocale();
+
   return (
     <div className="min-h-screen bg-surface-950">
       {/* Navbar */}
@@ -74,11 +84,18 @@ export default function LandingPage() {
             <span className="text-lg font-bold text-white">CodeLearn</span>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setLocale(locale === "en" ? "fr" : "en")}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-surface-400 hover:text-surface-200 transition-colors"
+            >
+              <Globe className="h-4 w-4" />
+              {locale === "en" ? "FR" : "EN"}
+            </button>
             <Link href="/login" className="btn-ghost">
-              Sign In
+              {t("landing.signin")}
             </Link>
             <Link href="/register" className="btn-primary">
-              Get Started <ArrowRight className="h-4 w-4" />
+              {t("landing.getStarted")} <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
@@ -90,25 +107,23 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-6 pt-20 pb-16 relative">
           <div className="text-center max-w-3xl mx-auto">
             <div className="badge bg-brand-600/10 text-brand-400 mb-6">
-              7 Languages • Interactive Exercises • Real Code Execution
+              {languages.length} {t("landing.supportedLangs")}
             </div>
             <h1 className="text-5xl font-extrabold tracking-tight text-white sm:text-6xl mb-6">
-              Master Programming,{" "}
+              {t("landing.title")}{" "}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-purple-400">
-                One Lesson at a Time
+                {t("landing.titleHighlight")}
               </span>
             </h1>
             <p className="text-lg text-surface-400 mb-10 max-w-2xl mx-auto">
-              A modern learning platform with structured lessons, hands-on
-              exercises, and secure code execution. Track your progress across
-              multiple languages and build real skills.
+              {t("landing.subtitle")}
             </p>
             <div className="flex items-center justify-center gap-4">
               <Link href="/register" className="btn-primary text-base px-8 py-3">
-                Start Learning Free <ArrowRight className="h-5 w-5" />
+                {t("landing.cta")} <ArrowRight className="h-5 w-5" />
               </Link>
               <Link href="/login" className="btn-secondary text-base px-8 py-3">
-                Sign In
+                {t("landing.signin")}
               </Link>
             </div>
           </div>
@@ -135,27 +150,33 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-6">
           <div className="text-center mb-14">
             <h2 className="text-3xl font-bold text-white mb-4">
-              Everything You Need to Learn Code
+              {t("landing.features")}
             </h2>
             <p className="text-surface-400 max-w-2xl mx-auto">
-              Professional-grade tools and content designed to take you from
-              complete beginner to confident programmer.
+              {t("landing.featuresSubtitle")}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((feature) => {
+            {[
+              { icon: BookOpen, titleKey: "landing.feat.lessons" as const, descKey: "landing.feat.lessonsDesc" as const },
+              { icon: Code2, titleKey: "landing.feat.coding" as const, descKey: "landing.feat.codingDesc" as const },
+              { icon: Shield, titleKey: "landing.feat.isolated" as const, descKey: "landing.feat.isolatedDesc" as const },
+              { icon: Trophy, titleKey: "landing.feat.progress" as const, descKey: "landing.feat.progressDesc" as const },
+              { icon: Zap, titleKey: "landing.feat.exercises" as const, descKey: "landing.feat.exercisesDesc" as const },
+              { icon: Users, titleKey: "landing.feat.notes" as const, descKey: "landing.feat.notesDesc" as const },
+            ].map((feature) => {
               const Icon = feature.icon;
               return (
-                <div key={feature.title} className="card">
+                <div key={feature.titleKey} className="card">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600/10 mb-4">
                     <Icon className="h-5 w-5 text-brand-400" />
                   </div>
                   <h3 className="text-lg font-semibold text-white mb-2">
-                    {feature.title}
+                    {t(feature.titleKey)}
                   </h3>
                   <p className="text-sm text-surface-400">
-                    {feature.description}
+                    {t(feature.descKey)}
                   </p>
                 </div>
               );
@@ -168,14 +189,13 @@ export default function LandingPage() {
       <section className="py-20 border-t border-surface-800/50">
         <div className="mx-auto max-w-6xl px-6 text-center">
           <h2 className="text-3xl font-bold text-white mb-4">
-            Ready to Start Coding?
+            {t("landing.ctaSection")}
           </h2>
           <p className="text-surface-400 mb-8 max-w-lg mx-auto">
-            Join CodeLearn and begin your programming journey today. It&apos;s
-            free to get started.
+            {t("landing.ctaSectionDesc")}
           </p>
           <Link href="/register" className="btn-primary text-base px-8 py-3">
-            Create Free Account <ArrowRight className="h-5 w-5" />
+            {t("landing.ctaButton")} <ArrowRight className="h-5 w-5" />
           </Link>
         </div>
       </section>

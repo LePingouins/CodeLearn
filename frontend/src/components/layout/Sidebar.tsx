@@ -10,19 +10,23 @@ import {
   Code2,
   LogOut,
   GraduationCap,
+  Globe,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLocale } from "@/context/LocaleContext";
+import type { TranslationKey } from "@/lib/translations";
 
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/languages", label: "Languages", icon: Code2 },
-  { href: "/notes", label: "Notes", icon: StickyNote },
-  { href: "/profile", label: "Profile", icon: User },
+const navItems: { href: string; labelKey: TranslationKey; icon: typeof LayoutDashboard }[] = [
+  { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
+  { href: "/languages", labelKey: "nav.languages", icon: Code2 },
+  { href: "/notes", labelKey: "nav.notes", icon: StickyNote },
+  { href: "/profile", labelKey: "nav.profile", icon: User },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { logout, user } = useAuth();
+  const { locale, setLocale, t } = useLocale();
 
   return (
     <aside className="fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r border-surface-800 bg-surface-900">
@@ -51,11 +55,25 @@ export default function Sidebar() {
               }`}
             >
               <Icon className="h-5 w-5 flex-shrink-0" />
-              {item.label}
+              {t(item.labelKey)}
             </Link>
           );
         })}
       </nav>
+
+      {/* Locale switcher */}
+      <div className="border-t border-surface-800 px-4 py-3">
+        <button
+          onClick={() => setLocale(locale === "en" ? "fr" : "en")}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-surface-400 hover:bg-surface-800 hover:text-surface-200 transition-colors"
+        >
+          <Globe className="h-4 w-4 flex-shrink-0" />
+          <span>{locale === "en" ? "Français" : "English"}</span>
+          <span className="ml-auto rounded bg-surface-800 px-1.5 py-0.5 text-xs font-medium uppercase">
+            {locale}
+          </span>
+        </button>
+      </div>
 
       {/* User section */}
       <div className="border-t border-surface-800 p-4">
@@ -72,7 +90,7 @@ export default function Sidebar() {
           <button
             onClick={logout}
             className="rounded-lg p-1.5 text-surface-500 hover:bg-surface-800 hover:text-surface-300 transition-colors"
-            title="Logout"
+            title={t("nav.logout")}
           >
             <LogOut className="h-4 w-4" />
           </button>

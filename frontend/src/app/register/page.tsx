@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useLocale } from "@/context/LocaleContext";
 import { GraduationCap, Eye, EyeOff } from "lucide-react";
 
 export default function RegisterPage() {
@@ -14,6 +15,7 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
+  const { t } = useLocale();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -48,7 +50,7 @@ export default function RegisterPage() {
 
         <div className="card">
           <h1 className="text-2xl font-bold text-white mb-1">
-            Create your account
+            {t("auth.register")}
           </h1>
           <p className="text-sm text-surface-400 mb-6">
             Start your programming journey today
@@ -62,7 +64,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="label">Username</label>
+              <label className="label">{t("auth.username")}</label>
               <input
                 type="text"
                 className="input"
@@ -77,7 +79,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="label">Email</label>
+              <label className="label">{t("auth.email")}</label>
               <input
                 type="email"
                 className="input"
@@ -89,7 +91,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="label">Password</label>
+              <label className="label">{t("auth.password")}</label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -122,17 +124,17 @@ export default function RegisterPage() {
               className="btn-primary w-full"
               disabled={loading}
             >
-              {loading ? "Creating account..." : "Create Account"}
+              {loading ? "..." : t("auth.registerBtn")}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-surface-400">
-            Already have an account?{" "}
+            {t("auth.hasAccount")}{" "}
             <Link
               href="/login"
               className="font-medium text-brand-400 hover:text-brand-300"
             >
-              Sign in
+              {t("auth.signIn")}
             </Link>
           </p>
         </div>

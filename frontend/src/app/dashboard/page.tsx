@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useLocale } from "@/context/LocaleContext";
 import { getLanguageIcon, getDifficultyColor, formatRelativeDate } from "@/lib/utils";
 import {
   BookOpen,
@@ -17,6 +18,7 @@ import {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [languages, setLanguages] = useState<any[]>([]);
   const [progress, setProgress] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -47,10 +49,10 @@ export default function DashboardPage() {
           {/* Welcome Header */}
           <div>
             <h1 className="text-2xl font-bold text-white">
-              Welcome back, {user?.username}
+              {t("dashboard.welcome")}, {user?.username}
             </h1>
             <p className="text-surface-400 mt-1">
-              Continue your learning journey. You&apos;re making great progress!
+              {t("dashboard.subtitle")}
             </p>
           </div>
 
@@ -65,7 +67,7 @@ export default function DashboardPage() {
                   <p className="text-2xl font-bold text-white">
                     {overallProgress}%
                   </p>
-                  <p className="text-xs text-surface-400">Overall Progress</p>
+                  <p className="text-xs text-surface-400">{t("languages.progress")}</p>
                 </div>
               </div>
               <div className="progress-bar mt-3">
@@ -86,7 +88,7 @@ export default function DashboardPage() {
                     {completedLessons}
                   </p>
                   <p className="text-xs text-surface-400">
-                    Lessons Completed
+                    {t("dashboard.lessonsCompleted")}
                   </p>
                 </div>
               </div>
@@ -102,7 +104,7 @@ export default function DashboardPage() {
                     {progress?.completedExercises || 0}
                   </p>
                   <p className="text-xs text-surface-400">
-                    Exercises Solved
+                    {t("dashboard.exercisesSolved")}
                   </p>
                 </div>
               </div>
@@ -129,13 +131,13 @@ export default function DashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-white">
-                Programming Languages
+                {t("nav.languages")}
               </h2>
               <Link
                 href="/languages"
                 className="text-sm text-brand-400 hover:text-brand-300 flex items-center gap-1"
               >
-                View all <ArrowRight className="h-4 w-4" />
+                {t("dashboard.viewAll")} <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
@@ -173,7 +175,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="flex items-center justify-between mt-2">
                     <span className="text-xs text-surface-500">
-                      {lang.completedLessons}/{lang.totalLessons} lessons
+                      {lang.completedLessons}/{lang.totalLessons} {t("languages.lessons")}
                     </span>
                     <span
                       className="text-xs font-medium"
@@ -190,7 +192,7 @@ export default function DashboardPage() {
           {/* Recent Activity */}
           <div>
             <h2 className="text-lg font-semibold text-white mb-4">
-              Recent Activity
+              {t("dashboard.recentActivity")}
             </h2>
             {progress?.recentActivity?.length > 0 ? (
               <div className="card divide-y divide-surface-800">
@@ -221,10 +223,10 @@ export default function DashboardPage() {
               <div className="card text-center py-10">
                 <BookOpen className="h-10 w-10 text-surface-600 mx-auto mb-3" />
                 <p className="text-surface-400 text-sm">
-                  No activity yet. Start a lesson to track your progress!
+                  {t("dashboard.noActivity")}
                 </p>
                 <Link href="/languages" className="btn-primary mt-4 inline-flex">
-                  Browse Languages
+                  {t("nav.languages")}
                 </Link>
               </div>
             )}

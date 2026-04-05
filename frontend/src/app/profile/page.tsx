@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { api } from "@/lib/api";
+import { useLocale } from "@/context/LocaleContext";
 import { getLanguageIcon, formatDate } from "@/lib/utils";
 import {
-  User,
   Calendar,
   BookOpen,
   Code2,
@@ -17,6 +17,7 @@ import {
 export default function ProfilePage() {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const { t } = useLocale();
 
   useEffect(() => {
     api
@@ -46,9 +47,8 @@ export default function ProfilePage() {
     );
   }
 
-  const overallPercent = profile.totalLessons
-    ? Math.round((profile.completedLessons / profile.totalLessons) * 100)
-    : 0;
+  const { user, stats, languageProgress, recentActivity } = profile;
+  const overallPercent = stats?.overallProgress ?? 0;
 
   return (
     <AppShell>
@@ -56,16 +56,16 @@ export default function ProfilePage() {
         {/* Header */}
         <div className="card flex items-center gap-6">
           <div className="h-20 w-20 rounded-full bg-brand-600/20 flex items-center justify-center text-brand-400 text-2xl font-bold">
-            {profile.username?.[0]?.toUpperCase() ?? "U"}
+            {user?.username?.[0]?.toUpperCase() ?? "U"}
           </div>
           <div>
             <h1 className="text-2xl font-bold text-white">
-              {profile.username}
+              {user?.username}
             </h1>
-            <p className="text-surface-400">{profile.email}</p>
+            <p className="text-surface-400">{user?.email}</p>
             <div className="flex items-center gap-1.5 mt-1 text-sm text-surface-500">
               <Calendar className="h-3.5 w-3.5" />
-              Joined {formatDate(profile.createdAt)}
+              {t("profile.memberSince")} {user?.createdAt ? formatDate(user.createdAt) : ""}
             </div>
           </div>
         </div>
@@ -74,23 +74,23 @@ export default function ProfilePage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             {
-              label: "Overall Progress",
+              label: t("languages.progress"),
               value: `${overallPercent}%`,
               Icon: TrendingUp,
             },
             {
-              label: "Lessons Completed",
-              value: `${profile.completedLessons}/${profile.totalLessons}`,
+              label: t("profile.lessonsCompleted"),
+              value: `${stats?.completedLessons ?? 0}/${stats?.totalLessons ?? 0}`,
               Icon: BookOpen,
             },
             {
-              label: "Exercises Solved",
-              value: profile.totalExercisesSolved,
+              label: t("profile.exercisesSolved"),
+              value: stats?.completedExercises ?? 0,
               Icon: Code2,
             },
             {
-              label: "Notes Written",
-              value: profile.totalNotes,
+              label: t("profile.notesTaken"),
+              value: stats?.notesCount ?? 0,
               Icon: StickyNote,
             },
           ].map((stat) => (
@@ -105,15 +105,13 @@ export default function ProfilePage() {
         {/* Per-language progress */}
         <div>
           <h2 className="text-lg font-semibold text-white mb-4">
-            Language Progress
+            {t("profile.languageProgress")}
           </h2>
           <div className="space-y-3">
-            {profile.languages?.map((lang: any) => {
-              const pct = lang.totalLessons
-                ? Math.round((lang.completed / lang.totalLessons) * 100)
-                : 0;
+            {languageProgress?.map((lang: any) => {
+              const pct = lang.progress ?? 0;
               return (
-                <div key={lang.id} className="card flex items-center gap-4">
+                <div key={lang.languageId} className="card flex items-center gap-4">
                   <span className="text-2xl">{getLanguageIcon(lang.slug)}</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
@@ -121,7 +119,7 @@ export default function ProfilePage() {
                         {lang.name}
                       </p>
                       <p className="text-xs text-surface-500">
-                        {lang.completed}/{lang.totalLessons} lessons
+                        {lang.completedLessons}/{lang.totalLessons} {t("languages.lessons")}
                       </p>
                     </div>
                     <div className="progress-bar">
@@ -141,27 +139,27 @@ export default function ProfilePage() {
         </div>
 
         {/* Recent Activity */}
-        {profile.recentActivity?.length > 0 && (
+        {recentActivity?.length > 0 && (
           <div>
             <h2 className="text-lg font-semibold text-white mb-4">
               Recent Activity
             </h2>
             <div className="card divide-y divide-surface-800">
-              {profile.recentActivity.map((a: any, i: number) => (
+              {recentActivity.map((a: any, i: number) => (
                 <div key={i} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="h-8 w-8 rounded-full bg-green-500/10 flex items-center justify-center">
                     <Trophy className="h-4 w-4 text-green-400" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-surface-200 truncate">
-                      Completed <span className="font-medium">{a.lesson?.title}</span>
+                      Completed <span className="font-medium">{a.lessonTitle}</span>
                     </p>
                     <p className="text-xs text-surface-500">
-                      {a.lesson?.module?.language?.name}
+                      {a.languageName}
                     </p>
                   </div>
                   <span className="text-xs text-surface-500">
-                    {formatDate(a.completedAt)}
+                    {a.completedAt ? formatDate(a.completedAt) : ""}
                   </span>
                 </div>
               ))}

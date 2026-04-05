@@ -7,10 +7,12 @@ async function main() {
 
   // Check if already seeded
   const existingLanguages = await prisma.language.count();
-  if (existingLanguages > 0) {
-    console.log("Database already seeded. Skipping.");
+  if (existingLanguages > 7) {
+    console.log("Database already has new languages. Skipping full re-seed.");
     return;
   }
+
+  if (existingLanguages === 0) {
 
   // ═══════════════════════════════════════════════════════════════════════
   //  LANGUAGES
@@ -2271,12 +2273,1046 @@ myDog.bark(); // "Buddy says Woof!"
     ],
   });
 
+  console.log("✅ Original languages seeded!");
+  } // end if (existingLanguages === 0)
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  NEW LANGUAGES: Ruby, Go, Rust, TypeScript, SQL, AI Prompting
+  // ═══════════════════════════════════════════════════════════════════════
+  const existingNew = await prisma.language.findFirst({ where: { slug: "ruby" } });
+  if (!existingNew) {
+    console.log("🌱 Adding new languages...");
+
+    // ── RUBY ──
+    const ruby = await prisma.language.create({
+      data: {
+        name: "Ruby",
+        slug: "ruby",
+        description: "A dynamic, open-source programming language with a focus on simplicity and productivity. Known for its elegant syntax that is natural to read and easy to write.",
+        icon: "ruby",
+        color: "#CC342D",
+        difficulty: "beginner",
+        order: 8,
+        useCases: ["Web development", "Scripting", "DevOps", "Prototyping"],
+        strengths: ["Elegant syntax", "Rich ecosystem (Rails)", "Developer happiness", "Great for startups"],
+      },
+    });
+
+    const rubyM1 = await prisma.module.create({
+      data: {
+        languageId: ruby.id,
+        title: "Ruby Fundamentals",
+        description: "Core Ruby syntax and concepts",
+        order: 1,
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: rubyM1.id, title: "Getting Started with Ruby", order: 1, type: "theory",
+        content: `# Getting Started with Ruby
+
+Ruby is a dynamic, interpreted language designed for programmer happiness.
+
+## Your First Ruby Program
+
+\`\`\`ruby
+puts "Hello, World!"
+\`\`\`
+
+## Variables
+
+Ruby uses dynamic typing — no need to declare types:
+
+\`\`\`ruby
+name = "Alice"
+age = 25
+pi = 3.14
+is_student = true
+\`\`\`
+
+## String Interpolation
+
+\`\`\`ruby
+name = "World"
+puts "Hello, \#{name}!"  # Hello, World!
+\`\`\`
+
+## Arrays and Hashes
+
+\`\`\`ruby
+fruits = ["apple", "banana", "cherry"]
+person = { name: "Alice", age: 25, city: "Paris" }
+
+puts fruits[0]      # apple
+puts person[:name]  # Alice
+\`\`\`
+
+## Methods
+
+\`\`\`ruby
+def greet(name)
+  "Hello, \#{name}!"
+end
+
+puts greet("Ruby")  # Hello, Ruby!
+\`\`\`
+
+Ruby methods return the last expression automatically — no \`return\` needed!`,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "What method prints output in Ruby?", options: JSON.stringify(["print()", "puts", "echo", "console.log"]), answer: "puts", order: 1 },
+            { type: "output-predict", prompt: "What does this output?\n```ruby\nx = 10\nputs x * 3\n```", answer: "30", order: 2 },
+          ],
+        },
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: rubyM1.id, title: "Blocks, Procs & Lambdas", order: 2, type: "theory",
+        content: `# Blocks, Procs & Lambdas
+
+Ruby's most powerful feature is its block system.
+
+## Blocks
+
+\`\`\`ruby
+[1, 2, 3].each do |n|
+  puts n * 2
+end
+
+# Short form
+[1, 2, 3].each { |n| puts n * 2 }
+\`\`\`
+
+## Common Iterators
+
+\`\`\`ruby
+# map — transform each element
+doubled = [1, 2, 3].map { |n| n * 2 }  # [2, 4, 6]
+
+# select — filter elements
+evens = (1..10).select { |n| n.even? }  # [2, 4, 6, 8, 10]
+
+# reduce — accumulate
+sum = [1, 2, 3, 4].reduce(0) { |total, n| total + n }  # 10
+\`\`\`
+
+## Procs and Lambdas
+
+\`\`\`ruby
+# Proc
+square = Proc.new { |x| x ** 2 }
+puts square.call(5)  # 25
+
+# Lambda
+greet = ->(name) { "Hello, \#{name}!" }
+puts greet.call("World")  # Hello, World!
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "Which method transforms each element of an array?", options: JSON.stringify(["each", "select", "map", "reduce"]), answer: "map", order: 1 },
+          ],
+        },
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: rubyM1.id, title: "Classes & OOP in Ruby", order: 3, type: "theory",
+        content: `# Object-Oriented Ruby
+
+Everything in Ruby is an object — even numbers and strings.
+
+## Classes
+
+\`\`\`ruby
+class Dog
+  attr_accessor :name, :breed
+
+  def initialize(name, breed)
+    @name = name
+    @breed = breed
+  end
+
+  def bark
+    "Woof! I'm \#{@name}!"
+  end
+end
+
+rex = Dog.new("Rex", "Labrador")
+puts rex.bark  # Woof! I'm Rex!
+\`\`\`
+
+## Inheritance
+
+\`\`\`ruby
+class Animal
+  def speak
+    "..."
+  end
+end
+
+class Cat < Animal
+  def speak
+    "Meow!"
+  end
+end
+\`\`\`
+
+## Modules (Mixins)
+
+\`\`\`ruby
+module Swimmable
+  def swim
+    "\#{self.class} is swimming!"
+  end
+end
+
+class Fish
+  include Swimmable
+end
+
+puts Fish.new.swim  # Fish is swimming!
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "How do you inherit from a class in Ruby?", options: JSON.stringify(["class Dog extends Animal", "class Dog < Animal", "class Dog : Animal", "class Dog(Animal)"]), answer: "class Dog < Animal", order: 1 },
+          ],
+        },
+      },
+    });
+
+    // ── GO ──
+    const golang = await prisma.language.create({
+      data: {
+        name: "Go",
+        slug: "go",
+        description: "A statically typed, compiled language designed at Google. Known for simplicity, concurrency support, and fast compilation.",
+        icon: "go",
+        color: "#00ADD8",
+        difficulty: "intermediate",
+        order: 9,
+        useCases: ["Cloud services", "CLI tools", "Microservices", "DevOps tooling"],
+        strengths: ["Fast compilation", "Built-in concurrency", "Simple syntax", "Excellent stdlib"],
+      },
+    });
+
+    const goM1 = await prisma.module.create({
+      data: { languageId: golang.id, title: "Go Basics", description: "Fundamentals of Go", order: 1 },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: goM1.id, title: "Hello Go", order: 1, type: "theory",
+        content: `# Getting Started with Go
+
+Go (Golang) is a statically typed language built for simplicity and performance.
+
+## Hello World
+
+\`\`\`go
+package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("Hello, World!")
+}
+\`\`\`
+
+## Variables
+
+\`\`\`go
+// Explicit type
+var name string = "Alice"
+var age int = 25
+
+// Short declaration (most common)
+city := "Paris"
+score := 99.5
+\`\`\`
+
+## Functions
+
+\`\`\`go
+func add(a int, b int) int {
+    return a + b
+}
+
+// Multiple return values
+func divide(a, b float64) (float64, error) {
+    if b == 0 {
+        return 0, fmt.Errorf("division by zero")
+    }
+    return a / b, nil
+}
+\`\`\`
+
+## Structs
+
+\`\`\`go
+type Person struct {
+    Name string
+    Age  int
+}
+
+p := Person{Name: "Alice", Age: 25}
+fmt.Println(p.Name)  // Alice
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "What is the short variable declaration operator in Go?", options: JSON.stringify(["var x =", ":=", "let x =", "x ="]), answer: ":=", order: 1 },
+          ],
+        },
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: goM1.id, title: "Concurrency in Go", order: 2, type: "theory",
+        content: `# Concurrency in Go
+
+Go's killer feature is built-in concurrency with goroutines and channels.
+
+## Goroutines
+
+A goroutine is a lightweight thread managed by Go:
+
+\`\`\`go
+func sayHello() {
+    fmt.Println("Hello from goroutine!")
+}
+
+func main() {
+    go sayHello()  // runs concurrently
+    fmt.Println("Hello from main!")
+    time.Sleep(time.Second)
+}
+\`\`\`
+
+## Channels
+
+Channels are Go's way to communicate between goroutines:
+
+\`\`\`go
+ch := make(chan string)
+
+go func() {
+    ch <- "Hello from channel!"
+}()
+
+msg := <-ch
+fmt.Println(msg)  // Hello from channel!
+\`\`\`
+
+## Select
+
+\`\`\`go
+select {
+case msg := <-ch1:
+    fmt.Println("From ch1:", msg)
+case msg := <-ch2:
+    fmt.Println("From ch2:", msg)
+case <-time.After(time.Second):
+    fmt.Println("Timeout!")
+}
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "What keyword starts a goroutine?", options: JSON.stringify(["async", "thread", "go", "spawn"]), answer: "go", order: 1 },
+          ],
+        },
+      },
+    });
+
+    // ── RUST ──
+    const rust = await prisma.language.create({
+      data: {
+        name: "Rust",
+        slug: "rust",
+        description: "A systems programming language focused on safety, speed, and concurrency. Prevents memory errors at compile time without a garbage collector.",
+        icon: "rust",
+        color: "#CE422B",
+        difficulty: "advanced",
+        order: 10,
+        useCases: ["Systems programming", "WebAssembly", "Game engines", "Embedded systems"],
+        strengths: ["Memory safety", "Zero-cost abstractions", "No garbage collector", "Fearless concurrency"],
+      },
+    });
+
+    const rustM1 = await prisma.module.create({
+      data: { languageId: rust.id, title: "Rust Foundations", description: "Core Rust concepts", order: 1 },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: rustM1.id, title: "Ownership & Borrowing", order: 1, type: "theory",
+        content: `# Ownership & Borrowing
+
+Rust's ownership system is its most unique feature.
+
+## Ownership Rules
+
+1. Each value has exactly one **owner**
+2. When the owner goes out of scope, the value is **dropped**
+3. There can only be **one mutable reference** OR **many immutable references**
+
+## Examples
+
+\`\`\`rust
+fn main() {
+    let s1 = String::from("hello");
+    let s2 = s1;  // s1 is MOVED to s2 — s1 is no longer valid!
+    // println!("{}", s1);  // ERROR!
+    println!("{}", s2);  // OK
+}
+\`\`\`
+
+## Borrowing
+
+\`\`\`rust
+fn calculate_length(s: &String) -> usize {
+    s.len()  // we borrow s, don't take ownership
+}
+
+fn main() {
+    let s = String::from("hello");
+    let len = calculate_length(&s);
+    println!("'{}' has length {}", s, len);  // s is still valid!
+}
+\`\`\`
+
+## Mutable References
+
+\`\`\`rust
+fn add_world(s: &mut String) {
+    s.push_str(", world!");
+}
+
+fn main() {
+    let mut s = String::from("hello");
+    add_world(&mut s);
+    println!("{}", s);  // hello, world!
+}
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "How many mutable references to a value can exist at the same time in Rust?", options: JSON.stringify(["Unlimited", "One", "Two", "None"]), answer: "One", order: 1 },
+          ],
+        },
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: rustM1.id, title: "Enums & Pattern Matching", order: 2, type: "theory",
+        content: `# Enums & Pattern Matching
+
+Rust enums are incredibly powerful — they can hold data!
+
+## Basic Enums
+
+\`\`\`rust
+enum Direction {
+    North,
+    South,
+    East,
+    West,
+}
+
+let dir = Direction::North;
+\`\`\`
+
+## Enums with Data
+
+\`\`\`rust
+enum Message {
+    Quit,
+    Text(String),
+    Move { x: i32, y: i32 },
+    Color(i32, i32, i32),
+}
+\`\`\`
+
+## Pattern Matching
+
+\`\`\`rust
+fn process(msg: Message) {
+    match msg {
+        Message::Quit => println!("Quitting"),
+        Message::Text(t) => println!("Text: {}", t),
+        Message::Move { x, y } => println!("Move to ({}, {})", x, y),
+        Message::Color(r, g, b) => println!("Color: {r}, {g}, {b}"),
+    }
+}
+\`\`\`
+
+## Option & Result
+
+\`\`\`rust
+// No null in Rust! Use Option instead
+fn find_user(id: u32) -> Option<String> {
+    if id == 1 {
+        Some("Alice".to_string())
+    } else {
+        None
+    }
+}
+
+match find_user(1) {
+    Some(name) => println!("Found: {}", name),
+    None => println!("Not found"),
+}
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "What does Rust use instead of null?", options: JSON.stringify(["None", "nil", "Option<T>", "undefined"]), answer: "Option<T>", order: 1 },
+          ],
+        },
+      },
+    });
+
+    // ── TYPESCRIPT ──
+    const typescript = await prisma.language.create({
+      data: {
+        name: "TypeScript",
+        slug: "typescript",
+        description: "A typed superset of JavaScript that compiles to plain JavaScript. Adds optional static typing and class-based OOP to the language.",
+        icon: "typescript",
+        color: "#3178C6",
+        difficulty: "intermediate",
+        order: 11,
+        useCases: ["Web apps", "Node.js backends", "React/Angular/Vue", "API development"],
+        strengths: ["Type safety", "IDE support", "JavaScript compatible", "Large ecosystem"],
+      },
+    });
+
+    const tsM1 = await prisma.module.create({
+      data: { languageId: typescript.id, title: "TypeScript Essentials", description: "Types, interfaces, and generics", order: 1 },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: tsM1.id, title: "Types & Interfaces", order: 1, type: "theory",
+        content: `# TypeScript Types & Interfaces
+
+TypeScript adds a type system on top of JavaScript.
+
+## Basic Types
+
+\`\`\`typescript
+let name: string = "Alice";
+let age: number = 25;
+let active: boolean = true;
+let items: string[] = ["a", "b", "c"];
+let tuple: [string, number] = ["Alice", 25];
+\`\`\`
+
+## Interfaces
+
+\`\`\`typescript
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  age?: number;  // optional
+}
+
+function greet(user: User): string {
+  return \\\`Hello, \\\${user.name}!\\\`;
+}
+\`\`\`
+
+## Type Aliases & Union Types
+
+\`\`\`typescript
+type ID = string | number;
+type Status = "active" | "inactive" | "pending";
+
+function processId(id: ID) {
+  if (typeof id === "string") {
+    console.log(id.toUpperCase());
+  } else {
+    console.log(id * 2);
+  }
+}
+\`\`\`
+
+## Generics
+
+\`\`\`typescript
+function first<T>(arr: T[]): T | undefined {
+  return arr[0];
+}
+
+const num = first([1, 2, 3]);      // number
+const str = first(["a", "b"]);      // string
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "How do you make a property optional in a TypeScript interface?", options: JSON.stringify(["name: string | null", "name?: string", "optional name: string", "@optional name: string"]), answer: "name?: string", order: 1 },
+          ],
+        },
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: tsM1.id, title: "Advanced TypeScript", order: 2, type: "theory",
+        content: `# Advanced TypeScript
+
+## Utility Types
+
+\`\`\`typescript
+interface User {
+  id: number;
+  name: string;
+  email: string;
+}
+
+type PartialUser = Partial<User>;      // all props optional
+type ReadonlyUser = Readonly<User>;    // all props readonly
+type UserPreview = Pick<User, "id" | "name">;
+type UserUpdate = Omit<User, "id">;
+\`\`\`
+
+## Discriminated Unions
+
+\`\`\`typescript
+type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "rectangle"; width: number; height: number };
+
+function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "rectangle":
+      return shape.width * shape.height;
+  }
+}
+\`\`\`
+
+## Template Literal Types
+
+\`\`\`typescript
+type Color = "red" | "green" | "blue";
+type Size = "sm" | "md" | "lg";
+type ClassName = \\\`\\\${Size}-\\\${Color}\\\`;
+// "sm-red" | "sm-green" | ... | "lg-blue"
+\`\`\`
+
+## Conditional Types
+
+\`\`\`typescript
+type IsString<T> = T extends string ? "yes" : "no";
+
+type A = IsString<string>;  // "yes"
+type B = IsString<number>;  // "no"
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "Which utility type makes all properties optional?", options: JSON.stringify(["Readonly<T>", "Partial<T>", "Required<T>", "Pick<T, K>"]), answer: "Partial<T>", order: 1 },
+          ],
+        },
+      },
+    });
+
+    // ── SQL ──
+    const sql = await prisma.language.create({
+      data: {
+        name: "SQL",
+        slug: "sql",
+        description: "Structured Query Language — the standard language for managing and querying relational databases.",
+        icon: "sql",
+        color: "#F29111",
+        difficulty: "beginner",
+        order: 12,
+        useCases: ["Data analysis", "Backend development", "Business intelligence", "Data engineering"],
+        strengths: ["Universal database language", "Declarative syntax", "Powerful querying", "Industry standard"],
+      },
+    });
+
+    const sqlM1 = await prisma.module.create({
+      data: { languageId: sql.id, title: "SQL Fundamentals", description: "Querying and managing data", order: 1 },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: sqlM1.id, title: "SELECT & Filtering", order: 1, type: "theory",
+        content: `# SELECT & Filtering
+
+## Basic SELECT
+
+\`\`\`sql
+SELECT * FROM users;
+
+SELECT name, email FROM users;
+
+SELECT DISTINCT city FROM users;
+\`\`\`
+
+## WHERE Clause
+
+\`\`\`sql
+SELECT * FROM users WHERE age > 18;
+
+SELECT * FROM users WHERE city = 'Paris' AND age >= 21;
+
+SELECT * FROM products WHERE price BETWEEN 10 AND 50;
+
+SELECT * FROM users WHERE name LIKE 'A%';  -- starts with A
+
+SELECT * FROM users WHERE city IN ('Paris', 'London', 'Tokyo');
+\`\`\`
+
+## Sorting & Limiting
+
+\`\`\`sql
+SELECT * FROM users ORDER BY name ASC;
+
+SELECT * FROM users ORDER BY created_at DESC LIMIT 10;
+\`\`\`
+
+## Aggregate Functions
+
+\`\`\`sql
+SELECT COUNT(*) FROM users;
+SELECT AVG(age) FROM users;
+SELECT MAX(salary), MIN(salary) FROM employees;
+SELECT city, COUNT(*) as user_count
+FROM users
+GROUP BY city
+HAVING COUNT(*) > 5;
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "Which clause filters rows in SQL?", options: JSON.stringify(["FILTER", "WHERE", "HAVING", "WHEN"]), answer: "WHERE", order: 1 },
+            { type: "fill-blank", prompt: "Complete: SELECT * FROM users _____ age > 18;", answer: "WHERE", order: 2 },
+          ],
+        },
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: sqlM1.id, title: "JOINs & Relationships", order: 2, type: "theory",
+        content: `# JOINs & Relationships
+
+## Types of JOINs
+
+\`\`\`sql
+-- INNER JOIN: only matching rows
+SELECT users.name, orders.total
+FROM users
+INNER JOIN orders ON users.id = orders.user_id;
+
+-- LEFT JOIN: all left rows + matching right
+SELECT users.name, orders.total
+FROM users
+LEFT JOIN orders ON users.id = orders.user_id;
+
+-- RIGHT JOIN: all right rows + matching left
+-- FULL OUTER JOIN: all rows from both tables
+\`\`\`
+
+## Subqueries
+
+\`\`\`sql
+-- Scalar subquery
+SELECT name
+FROM users
+WHERE age > (SELECT AVG(age) FROM users);
+
+-- IN subquery
+SELECT name FROM users
+WHERE id IN (SELECT user_id FROM orders WHERE total > 100);
+\`\`\`
+
+## Common Table Expressions (CTEs)
+
+\`\`\`sql
+WITH top_customers AS (
+  SELECT user_id, SUM(total) as total_spent
+  FROM orders
+  GROUP BY user_id
+  HAVING SUM(total) > 1000
+)
+SELECT users.name, tc.total_spent
+FROM users
+JOIN top_customers tc ON users.id = tc.user_id;
+\`\`\``,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "Which JOIN returns all rows from the left table?", options: JSON.stringify(["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "CROSS JOIN"]), answer: "LEFT JOIN", order: 1 },
+          ],
+        },
+      },
+    });
+
+    // ── AI PROMPTING ──
+    const ai = await prisma.language.create({
+      data: {
+        name: "AI Prompting",
+        slug: "ai-prompting",
+        description: "Master the art of communicating with AI models. Learn prompt engineering, when to use which AI, and how to get the best results from LLMs.",
+        icon: "ai",
+        color: "#8B5CF6",
+        difficulty: "beginner",
+        order: 13,
+        useCases: ["Code generation", "Content creation", "Data analysis", "Problem solving"],
+        strengths: ["Force multiplier", "Universal skill", "Rapid prototyping", "Future-proof knowledge"],
+      },
+    });
+
+    const aiM1 = await prisma.module.create({
+      data: { languageId: ai.id, title: "Prompt Engineering 101", description: "Fundamentals of working with AI", order: 1 },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: aiM1.id, title: "How AI Models Work", order: 1, type: "theory",
+        content: `# How AI Models Work
+
+## What is an LLM?
+
+A **Large Language Model** (LLM) is a neural network trained on vast amounts of text. It predicts the most likely next token (word/subword) given the context.
+
+Key insight: **AI doesn't "understand" — it generates statistically likely text.** This means:
+- Clear, specific prompts → better results
+- Ambiguous prompts → unpredictable results
+- The model mimics patterns from training data
+
+## Popular Models (2025–2026)
+
+| Model | Best For | Provider |
+|-------|----------|----------|
+| **GPT-4o** | General tasks, code, analysis | OpenAI |
+| **Claude (Opus/Sonnet)** | Long documents, coding, reasoning | Anthropic |
+| **Gemini Pro** | Multimodal (text + images), Google integration | Google |
+| **Llama 3** | Open-source, self-hosting, privacy | Meta |
+| **GitHub Copilot** | Code completion, IDE integration | GitHub/OpenAI |
+| **Cursor** | AI-first code editor | Cursor |
+
+## When to Use Which AI?
+
+- **Coding tasks** → GitHub Copilot or Cursor (integrated in editor)
+- **Complex reasoning** → Claude Opus or GPT-4o
+- **Quick questions** → Any model (ChatGPT, Claude, Gemini)
+- **Image analysis** → GPT-4o or Gemini (multimodal)
+- **Privacy-sensitive** → Local Llama 3 or Mistral
+- **Long documents** → Claude (200K context window)
+
+## Key Limitation
+
+AI can **hallucinate** — generate confident but wrong information. Always verify critical outputs!`,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "What does LLM stand for?", options: JSON.stringify(["Large Logic Machine", "Large Language Model", "Linear Learning Model", "Logical Language Module"]), answer: "Large Language Model", order: 1 },
+            { type: "quiz", prompt: "Which AI is best for working directly in your code editor?", options: JSON.stringify(["ChatGPT web app", "Google Gemini", "GitHub Copilot / Cursor", "Llama 3"]), answer: "GitHub Copilot / Cursor", order: 2 },
+          ],
+        },
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: aiM1.id, title: "Prompt Engineering Techniques", order: 2, type: "theory",
+        content: `# Prompt Engineering Techniques
+
+## The Anatomy of a Good Prompt
+
+A great prompt has 4 parts:
+1. **Role** — Tell the AI who it is
+2. **Context** — Give background info
+3. **Task** — Exactly what you want
+4. **Format** — How to structure the output
+
+### Example:
+
+> You are a senior Python developer (ROLE).
+> I have a FastAPI backend that processes user uploads (CONTEXT).
+> Write a function that validates image files are under 5MB and are PNG/JPG format (TASK).
+> Include type hints and docstring. Return the code in a single code block (FORMAT).
+
+## Techniques
+
+### 1. Few-Shot Prompting
+Give examples of what you want:
+
+> Convert these to Python:
+> - "hello world" → \`print("hello world")\`
+> - "add 2+3" → \`print(2 + 3)\`
+> - "loop 5 times" → ?
+
+### 2. Chain of Thought
+Ask the AI to think step by step:
+
+> Solve this problem step by step. Show your reasoning before giving the final answer.
+
+### 3. Constraints
+Be specific about what you DON'T want:
+
+> Write a sorting algorithm. Do NOT use built-in sort functions. Use only basic loops and comparisons.
+
+### 4. Iterative Refinement
+Don't expect perfection on the first try. Follow up:
+
+> "Good, but make it handle edge cases"
+> "Refactor this to use async/await"
+> "Add error handling for network failures"
+
+## Common Mistakes
+
+❌ "Write me some code" (too vague)
+✅ "Write a Python function that takes a list of integers and returns the two numbers that add up to a target sum"
+
+❌ "Fix this bug" (no context)
+✅ "This function should return the sum but returns 0. Here's the code: [paste code]. The input is [1,2,3]"`,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "What are the 4 parts of a well-structured prompt?", options: JSON.stringify(["Title, Body, Tags, Priority", "Role, Context, Task, Format", "Input, Process, Output, Verify", "Who, What, When, Where"]), answer: "Role, Context, Task, Format", order: 1 },
+            { type: "quiz", prompt: "What is 'few-shot prompting'?", options: JSON.stringify(["Asking the AI to be brief", "Giving examples of desired output", "Limiting AI response length", "Using the cheapest model"]), answer: "Giving examples of desired output", order: 2 },
+          ],
+        },
+      },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: aiM1.id, title: "AI for Coding — Practical Guide", order: 3, type: "theory",
+        content: `# AI for Coding — Practical Guide
+
+## Using GitHub Copilot
+
+Copilot works best when you:
+1. **Write clear comments** before code — it uses them as prompts
+2. **Name things descriptively** — \`calculateMonthlyRevenue()\` not \`calc()\`
+3. **Give context** — import statements help it understand your stack
+
+### Example Workflow:
+\`\`\`python
+# Function to validate an email address using regex
+# Returns True if valid, False otherwise
+def validate_email(email: str) -> bool:
+    # Copilot will suggest the implementation!
+\`\`\`
+
+## Using AI Chat for Debugging
+
+When you hit an error, give the AI:
+1. The **error message** (full traceback)
+2. The **relevant code**
+3. What you **expected** to happen
+4. What **actually** happened
+
+### Template:
+> I'm getting this error: [paste error]
+>
+> Here's my code: [paste code]
+>
+> Expected: The function should return a sorted list
+> Actual: It throws a TypeError on line 15
+>
+> I'm using Python 3.12 with FastAPI.
+
+## Code Review with AI
+
+Paste your code and ask:
+> Review this code for:
+> 1. Bugs or logic errors
+> 2. Security vulnerabilities
+> 3. Performance improvements
+> 4. Code style / best practices
+
+## Generating Tests
+
+> Write unit tests for this function using pytest:
+> [paste function]
+> Cover: normal cases, edge cases, error cases
+
+## When NOT to Trust AI
+
+- **Security-critical code** — always have a human review
+- **Business logic** — AI doesn't know your requirements
+- **Performance-critical paths** — benchmark, don't assume
+- **Latest APIs** — AI training data may be outdated`,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "What should you give AI when debugging?", options: JSON.stringify(["Just the error message", "Error + code + expected vs actual behavior", "Only the file name", "A screenshot"]), answer: "Error + code + expected vs actual behavior", order: 1 },
+          ],
+        },
+      },
+    });
+
+    const aiM2 = await prisma.module.create({
+      data: { languageId: ai.id, title: "Advanced AI Usage", description: "Power-user techniques", order: 2 },
+    });
+
+    await prisma.lesson.create({
+      data: {
+        moduleId: aiM2.id, title: "System Prompts & Custom Instructions", order: 1, type: "theory",
+        content: `# System Prompts & Custom Instructions
+
+## What is a System Prompt?
+
+A system prompt sets the AI's behavior for the entire conversation. It's like giving someone a job description before they start working.
+
+## Custom Instructions (ChatGPT/Claude)
+
+Most AI platforms let you set persistent instructions:
+
+### For Coding:
+> I'm a full-stack developer working with TypeScript, React, Node.js, and PostgreSQL.
+> When I ask for code:
+> - Use TypeScript with strict types
+> - Include error handling
+> - Use modern ES2024+ syntax
+> - Prefer functional components with hooks
+> - Add brief comments for complex logic only
+
+### For Learning:
+> I'm learning [language]. When I ask questions:
+> - Explain concepts simply first, then show code
+> - Always provide a runnable example
+> - Point out common mistakes beginners make
+> - Suggest what to learn next
+
+## Building AI Workflows
+
+### 1. Architecture Planning
+> I need to build a [describe app]. Help me plan:
+> - Tech stack recommendations
+> - Database schema
+> - API endpoints
+> - File structure
+
+### 2. Implementation
+> Based on the plan above, implement the user authentication module.
+
+### 3. Testing
+> Write tests for the auth module we just built.
+
+### 4. Documentation
+> Write API documentation for these endpoints.
+
+This **iterative, structured approach** gets much better results than one big prompt!`,
+        exercises: {
+          create: [
+            { type: "quiz", prompt: "What does a system prompt do?", options: JSON.stringify(["Fixes bugs automatically", "Sets AI behavior for the conversation", "Translates code between languages", "Speeds up AI responses"]), answer: "Sets AI behavior for the conversation", order: 1 },
+          ],
+        },
+      },
+    });
+
+    console.log("✅ New languages seeded: Ruby, Go, Rust, TypeScript, SQL, AI Prompting");
+  } else {
+    console.log("New languages already exist. Skipping.");
+  }
+
   console.log("✅ Seed completed successfully!");
-  console.log("Languages: 7");
-  console.log("Modules: 7");
-  console.log(
-    "Lessons: HTML(4) + CSS(4) + JS(5) + Python(4) + Java(6) + C#(5) + C++(5) = 33"
-  );
 }
 
 main()

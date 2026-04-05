@@ -6,15 +6,22 @@ import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
 import { api } from "@/lib/api";
 import ExerciseCard from "@/components/practice/ExerciseCard";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   BookOpen,
   Code2,
+  Eye,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+const HtmlLivePreview = dynamic(
+  () => import("@/components/practice/HtmlLivePreview"),
+  { ssr: false }
+);
 
 export default function LessonPage() {
   const params = useParams();
@@ -24,7 +31,8 @@ export default function LessonPage() {
   const [lesson, setLesson] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState(false);
-  const [tab, setTab] = useState<"lesson" | "exercises">("lesson");
+  const [tab, setTab] = useState<"lesson" | "exercises" | "playground">("lesson");
+  const isHtmlCss = slug === "html" || slug === "css";
 
   useEffect(() => {
     api
@@ -146,6 +154,18 @@ export default function LessonPage() {
               )
             </button>
           )}
+          {isHtmlCss && (
+            <button
+              onClick={() => setTab("playground")}
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+                tab === "playground"
+                  ? "border-brand-500 text-brand-400"
+                  : "border-transparent text-surface-400 hover:text-surface-200"
+              }`}
+            >
+              <Eye className="h-4 w-4" /> Playground
+            </button>
+          )}
         </div>
 
         {/* Content */}
@@ -157,6 +177,8 @@ export default function LessonPage() {
               </ReactMarkdown>
             </div>
           </div>
+        ) : tab === "playground" ? (
+          <HtmlLivePreview />
         ) : (
           <div className="space-y-6">
             {lesson.exercises.map((ex: any, idx: number) => (
