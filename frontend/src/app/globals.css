@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@layer base {
+  body {
+    @apply bg-surface-950 text-surface-100 font-sans antialiased;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 focus:ring-offset-surface-950 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-surface-700 bg-surface-800 px-5 py-2.5 text-sm font-semibold text-surface-200 transition-all hover:bg-surface-700 hover:border-surface-600 focus:outline-none focus:ring-2 focus:ring-surface-500 focus:ring-offset-2 focus:ring-offset-surface-950;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-surface-400 transition-all hover:bg-surface-800 hover:text-surface-200;
+  }
+
+  .card {
+    @apply rounded-xl border border-surface-800 bg-surface-900 p-6 transition-all;
+  }
+
+  .card-hover {
+    @apply card hover:border-surface-700 hover:bg-surface-800/50 cursor-pointer;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-surface-700 bg-surface-800 px-4 py-2.5 text-sm text-surface-100 placeholder-surface-500 transition-colors focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-surface-300 mb-1.5;
+  }
+
+  .progress-bar {
+    @apply h-2 rounded-full bg-surface-800 overflow-hidden;
+  }
+
+  .progress-fill {
+    @apply h-full rounded-full transition-all duration-500 ease-out;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+}
+
+/* Markdown content styles */
+.prose {
+  @apply text-surface-200 leading-relaxed;
+}
+
+.prose h1 {
+  @apply text-2xl font-bold text-white mt-8 mb-4;
+}
+
+.prose h2 {
+  @apply text-xl font-semibold text-white mt-6 mb-3;
+}
+
+.prose h3 {
+  @apply text-lg font-semibold text-surface-100 mt-5 mb-2;
+}
+
+.prose p {
+  @apply mb-4 text-surface-300;
+}
+
+.prose ul,
+.prose ol {
+  @apply mb-4 pl-6;
+}
+
+.prose li {
+  @apply mb-1 text-surface-300;
+}
+
+.prose ul li {
+  @apply list-disc;
+}
+
+.prose ol li {
+  @apply list-decimal;
+}
+
+.prose code {
+  @apply bg-surface-800 text-brand-300 px-1.5 py-0.5 rounded text-sm font-mono;
+}
+
+.prose pre {
+  @apply bg-surface-800 border border-surface-700 rounded-lg p-4 mb-4 overflow-x-auto;
+}
+
+.prose pre code {
+  @apply bg-transparent px-0 py-0 text-surface-200;
+}
+
+.prose strong {
+  @apply text-white font-semibold;
+}
+
+.prose em {
+  @apply text-surface-300 italic;
+}
+
+.prose a {
+  @apply text-brand-400 hover:text-brand-300 underline;
+}
+
+.prose table {
+  @apply w-full mb-4 border-collapse;
+}
+
+.prose th {
+  @apply bg-surface-800 text-left px-4 py-2 text-sm font-semibold text-surface-200 border border-surface-700;
+}
+
+.prose td {
+  @apply px-4 py-2 text-sm text-surface-300 border border-surface-700;
+}
+
+.prose blockquote {
+  @apply border-l-4 border-brand-500 pl-4 italic text-surface-400 my-4;
+}
+
+.prose hr {
+  @apply border-surface-700 my-6;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-surface-900;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-surface-600 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-surface-500;
+}

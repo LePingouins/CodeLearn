@@ -1,0 +1,143 @@
+version: "3.9"
+
+services:
+  # ─── PostgreSQL Database ──────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: codelearn-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-codelearn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codelearn_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-codelearn}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codelearn"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ─── Backend API ──────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: codelearn-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-codelearn}:${POSTGRES_PASSWORD:-codelearn_secret}@postgres:5432/${POSTGRES_DB:-codelearn}
+      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_key_change_in_production}
+      PORT: 4000
+      RUNNER_NETWORK: codelearn-runners
+      NODE_ENV: production
+    ports:
+      - "4000:4000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - default
+      - runners
+
+  # ─── Frontend ─────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api}
+    container_name: codelearn-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  # ─── Python Runner ───────────────────────────────────────────────────
+  python-runner:
+    build:
+      context: ./runners/python
+      dockerfile: Dockerfile
+    container_name: codelearn-python-runner
+    restart: unless-stopped
+    networks:
+      - runners
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  # ─── Java Runner ─────────────────────────────────────────────────────
+  java-runner:
+    build:
+      context: ./runners/java
+      dockerfile: Dockerfile
+    container_name: codelearn-java-runner
+    restart: unless-stopped
+    networks:
+      - runners
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+  # ─── C++ Runner ──────────────────────────────────────────────────────
+  cpp-runner:
+    build:
+      context: ./runners/cpp
+      dockerfile: Dockerfile
+    container_name: codelearn-cpp-runner
+    restart: unless-stopped
+    networks:
+      - runners
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  # ─── C# Runner ──────────────────────────────────────────────────────
+  csharp-runner:
+    build:
+      context: ./runners/csharp
+      dockerfile: Dockerfile
+    container_name: codelearn-csharp-runner
+    restart: unless-stopped
+    networks:
+      - runners
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+  # ─── JavaScript Runner ──────────────────────────────────────────────
+  javascript-runner:
+    build:
+      context: ./runners/javascript
+      dockerfile: Dockerfile
+    container_name: codelearn-js-runner
+    restart: unless-stopped
+    networks:
+      - runners
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+volumes:
+  pgdata:
+
+networks:
+  runners:
+    name: codelearn-runners
