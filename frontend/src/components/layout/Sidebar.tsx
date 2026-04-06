@@ -12,6 +12,13 @@ import {
   GraduationCap,
   Globe,
   Bookmark,
+  Brain,
+  School,
+  ClipboardCheck,
+  Award,
+  Trophy,
+  Bell,
+  Timer,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLocale } from "@/context/LocaleContext";
@@ -21,7 +28,12 @@ const navItems: { href: string; label: string; icon: typeof LayoutDashboard }[] 
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/languages", label: "Languages", icon: Code2 },
   { href: "/bookmarks", label: "Bookmarks", icon: Bookmark },
+  { href: "/flashcards", label: "Flashcards", icon: Brain },
+  { href: "/exams", label: "Exams", icon: ClipboardCheck },
+  { href: "/classrooms", label: "Classrooms", icon: School },
   { href: "/notes", label: "Notes", icon: StickyNote },
+  { href: "/achievements", label: "Achievements", icon: Trophy },
+  { href: "/certificates", label: "Certificates", icon: Award },
   { href: "/profile", label: "Profile", icon: User },
 ];
 

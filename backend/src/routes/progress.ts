@@ -33,6 +33,12 @@ router.post("/complete", authenticate, async (req: AuthRequest, res: Response) =
       },
     });
 
+    // Award XP
+    await prisma.user.update({
+      where: { id: req.userId! },
+      data: { xp: { increment: 50 } },
+    });
+
     res.json(progress);
   } catch (error) {
     console.error("Progress error:", error);

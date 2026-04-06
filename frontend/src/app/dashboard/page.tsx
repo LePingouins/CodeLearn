@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
 import { api } from "@/lib/api";
@@ -16,6 +16,10 @@ import {
   Clock,
   Flame,
   Zap,
+  Timer,
+  Play,
+  Square,
+  Target,
 } from "lucide-react";
 
 // ── XP / Level helpers ───────────────────────────────────────────────────
@@ -27,7 +31,6 @@ function calcXP(completedLessons: number, completedExercises: number): number {
 }
 
 function getLevel(xp: number): number {
-  // Level = floor(sqrt(xp / 100)) + 1  (squeet-root scaling)
   return Math.floor(Math.sqrt(xp / 100)) + 1;
 }
 
@@ -47,11 +50,8 @@ function getLevelTitle(level: number): string {
 // ── Streak helper ────────────────────────────────────────────────────────
 function calcStreak(activity: { completedAt: string }[]): number {
   if (!activity || activity.length === 0) return 0;
-
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-
-  // Build a set of unique calendar days with activity
   const days = new Set(
     activity.map((a) => {
       const d = new Date(a.completedAt);
@@ -59,21 +59,102 @@ function calcStreak(activity: { completedAt: string }[]): number {
       return d.getTime();
     })
   );
-
   let streak = 0;
   let check = today.getTime();
-
-  // Start from today or yesterday (allow same-day check)
-  if (!days.has(check)) {
-    check -= 86400000; // try yesterday
-  }
-
-  while (days.has(check)) {
-    streak++;
-    check -= 86400000;
-  }
-
+  if (!days.has(check)) check -= 86400000;
+  while (days.has(check)) { streak++; check -= 86400000; }
   return streak;
+}
+
+// ── Study Timer (Pomodoro) ───────────────────────────────────────────────
+function StudyTimer() {
+  const [running, setRunning] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!running) return;
+    const iv = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(iv);
+  }, [running]);
+
+  const fmt = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m.toString().padStart(2, "0")}:${sec.toString().padStart(2, "0")}`;
+  };
+
+  const start = async () => {
+    try {
+      const res = await api.startStudySession();
+      setSessionId(res.id);
+      setSeconds(0);
+      setRunning(true);
+    } catch { setRunning(true); setSeconds(0); }
+  };
+
+  const stop = async () => {
+    setRunning(false);
+    if (sessionId) {
+      try { await api.endStudySession(sessionId); } catch {}
+      setSessionId(null);
+    }
+  };
+
+  return (
+    <div className="card">
+      <div className="flex items-center gap-3 mb-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/10">
+          <Timer className="h-5 w-5 text-purple-400" />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-white">Study Timer</p>
+          <p className="text-xs text-surface-500">Track your focus time</p>
+        </div>
+      </div>
+      <p className="text-3xl font-mono font-bold text-white text-center my-4">{fmt(seconds)}</p>
+      <div className="flex justify-center">
+        {running ? (
+          <button onClick={stop} className="flex items-center gap-2 btn-primary bg-red-600 hover:bg-red-500 px-4 py-2 text-sm">
+            <Square className="h-4 w-4" /> Stop
+          </button>
+        ) : (
+          <button onClick={start} className="flex items-center gap-2 btn-primary px-4 py-2 text-sm">
+            <Play className="h-4 w-4" /> Start Session
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Daily Challenge Widget ───────────────────────────────────────────────
+function DailyChallengeWidget() {
+  const [challenge, setChallenge] = useState<any>(null);
+
+  useEffect(() => {
+    api.getDailyChallenge().then(setChallenge).catch(() => {});
+  }, []);
+
+  if (!challenge) return null;
+
+  return (
+    <div className="card border-amber-500/20 bg-gradient-to-br from-amber-500/5 to-transparent">
+      <div className="flex items-center gap-3 mb-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10">
+          <Target className="h-5 w-5 text-amber-400" />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-white">Daily Challenge</p>
+          <p className="text-xs text-surface-500">{challenge.language}</p>
+        </div>
+      </div>
+      <p className="text-surface-300 text-sm mb-3">{challenge.title}</p>
+      <Link href={`/languages`} className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
+        Take the challenge <ArrowRight className="h-3 w-3" />
+      </Link>
+    </div>
+  );
 }
 
 export default function DashboardPage() {
@@ -203,6 +284,12 @@ export default function DashboardPage() {
                 {xpIntoLevel}/{xpNeeded} XP → Level {level + 1}
               </p>
             </div>
+          </div>
+
+          {/* Daily Challenge + Study Timer Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <DailyChallengeWidget />
+            <StudyTimer />
           </div>
 
           {/* Language Cards */}

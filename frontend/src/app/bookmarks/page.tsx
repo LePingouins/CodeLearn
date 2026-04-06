@@ -3,59 +3,42 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
+import { api } from "@/lib/api";
 import { getLanguageIcon, formatRelativeDate } from "@/lib/utils";
 import { Bookmark, BookmarkX, ArrowRight, BookOpen } from "lucide-react";
 
-const BOOKMARKS_KEY = "codelearn_bookmarks";
-
-interface BookmarkEntry {
-  lessonId: string;
-  lessonTitle: string;
-  languageName: string;
-  languageSlug: string;
-  moduleTitle: string;
-  savedAt: string;
-}
-
-function getBookmarks(): BookmarkEntry[] {
-  if (typeof window === "undefined") return [];
-  try {
-    return JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-function saveBookmarks(entries: BookmarkEntry[]) {
-  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(entries));
-}
-
 export default function BookmarksPage() {
-  const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([]);
-  const [mounted, setMounted] = useState(false);
+  const [bookmarks, setBookmarks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setBookmarks(getBookmarks());
-    setMounted(true);
+    api.getBookmarks()
+      .then(setBookmarks)
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, []);
 
-  const removeBookmark = (lessonId: string) => {
-    const updated = bookmarks.filter((b) => b.lessonId !== lessonId);
-    saveBookmarks(updated);
-    setBookmarks(updated);
+  const removeBookmark = async (lessonId: string) => {
+    try {
+      await api.toggleBookmark(lessonId);
+      setBookmarks((prev) => prev.filter((b) => b.lessonId !== lessonId));
+    } catch (e) {
+      console.error(e);
+    }
   };
 
-  const clearAll = () => {
-    saveBookmarks([]);
-    setBookmarks([]);
+  const clearAll = async () => {
+    try {
+      await api.clearBookmarks();
+      setBookmarks([]);
+    } catch (e) {
+      console.error(e);
+    }
   };
-
-  if (!mounted) return null;
 
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white flex items-center gap-2">
@@ -76,7 +59,11 @@ export default function BookmarksPage() {
           )}
         </div>
 
-        {bookmarks.length === 0 ? (
+        {loading ? (
+          <div className="flex justify-center py-20">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-surface-700 border-t-brand-500" />
+          </div>
+        ) : bookmarks.length === 0 ? (
           <div className="card text-center py-20">
             <Bookmark className="h-12 w-12 text-surface-700 mx-auto mb-4" />
             <p className="text-surface-400 text-lg font-medium">No bookmarks yet</p>
@@ -91,21 +78,20 @@ export default function BookmarksPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {bookmarks.map((bm) => (
               <div
-                key={bm.lessonId}
+                key={bm.id}
                 className="card-hover group flex flex-col gap-3"
               >
-                {/* Top row */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-2xl flex-shrink-0">
-                      {getLanguageIcon(bm.languageSlug)}
+                      {getLanguageIcon(bm.languageSlug || "")}
                     </span>
                     <div className="min-w-0">
                       <p className="text-xs text-surface-500 uppercase tracking-wide">
-                        {bm.languageName} &middot; {bm.moduleTitle}
+                        {bm.languageName || "Unknown"}
                       </p>
                       <h3 className="text-sm font-semibold text-surface-200 group-hover:text-brand-400 transition-colors truncate mt-0.5">
-                        {bm.lessonTitle}
+                        {bm.lessonTitle || "Lesson"}
                       </h3>
                     </div>
                   </div>
@@ -118,13 +104,12 @@ export default function BookmarksPage() {
                   </button>
                 </div>
 
-                {/* Bottom row */}
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-surface-600">
-                    Saved {formatRelativeDate(bm.savedAt)}
+                    Saved {formatRelativeDate(bm.createdAt)}
                   </span>
                   <Link
-                    href={`/languages/${bm.languageSlug}/lessons/${bm.lessonId}`}
+                    href={`/languages/${bm.languageSlug || ""}/lessons/${bm.lessonId}`}
                     className="flex items-center gap-1 text-xs text-brand-400 hover:text-brand-300 transition-colors"
                   >
                     <BookOpen className="h-3.5 w-3.5" />

@@ -3,6 +3,10 @@ export interface User {
   email: string;
   username: string;
   avatar?: string;
+  role?: string;
+  xp?: number;
+  level?: number;
+  streak?: number;
   createdAt: string;
 }
 
@@ -131,4 +135,129 @@ export interface RunResult {
   error?: string;
   exitCode: number;
   correct?: boolean;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  NEW FEATURE TYPES
+// ═══════════════════════════════════════════════════════════════════════
+
+export interface Flashcard {
+  id: string;
+  languageId: string;
+  front: string;
+  back: string;
+  interval: number;
+  easeFactor: number;
+  nextReview: string;
+  language?: { name: string; slug: string; color: string };
+}
+
+export interface Classroom {
+  id: string;
+  name: string;
+  description?: string;
+  inviteCode: string;
+  teacher?: { id: string; username: string };
+  _count?: { members: number; assignments: number };
+  members?: ClassroomMember[];
+  assignments?: Assignment[];
+}
+
+export interface ClassroomMember {
+  id: string;
+  user: { id: string; username: string; avatar?: string };
+  joinedAt: string;
+}
+
+export interface Assignment {
+  id: string;
+  title: string;
+  description?: string;
+  dueDate?: string;
+  exercises: { exercise: Exercise }[];
+  _count?: { submissions: number };
+}
+
+export interface Exam {
+  id: string;
+  title: string;
+  description?: string;
+  timeLimit: number;
+  passThreshold: number;
+  isPractice: boolean;
+  language?: { name: string; slug: string; color: string };
+  questions?: ExamQuestion[];
+  _count?: { questions: number; attempts: number };
+  bestAttempt?: { score: number; passed: boolean } | null;
+}
+
+export interface ExamQuestion {
+  id: string;
+  order: number;
+  points: number;
+  exercise: Exercise;
+}
+
+export interface ExamAttempt {
+  id: string;
+  score?: number;
+  passed?: boolean;
+  startedAt: string;
+  finishedAt?: string;
+  answers?: { exerciseId: string; answer: string; correct: boolean }[];
+}
+
+export interface Certificate {
+  id: string;
+  title: string;
+  issueDate: string;
+  publicId: string;
+}
+
+export interface Achievement {
+  id: string;
+  key: string;
+  title: string;
+  description: string;
+  icon: string;
+  xpReward: number;
+  earned: boolean;
+  earnedAt?: string;
+}
+
+export interface Notification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface StudySessionStats {
+  totalMinutes: number;
+  totalSessions: number;
+  weekMinutes: number;
+  weekSessions: number;
+}
+
+export interface BookmarkItem {
+  id: string;
+  lessonId: string;
+  lessonTitle: string;
+  languageName: string;
+  languageSlug: string;
+  languageColor: string;
+  languageIcon: string;
+  createdAt: string;
+}
+
+export interface DailyChallenge {
+  id: string;
+  date: string;
+  title: string;
+  prompt: string;
+  language: string;
+  answer: string;
+  difficulty: string;
 }

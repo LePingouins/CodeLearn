@@ -1,9 +1,19 @@
 import { Router, Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
 import { authenticate, AuthRequest } from "../middleware/auth";
 
 const router = Router();
 const prisma = new PrismaClient();
+
+const updateProfileSchema = z.object({
+  username: z.string().min(3).max(30).regex(/^[a-zA-Z0-9_]+$/).optional(),
+  email: z.string().email().optional(),
+  avatar: z.string().max(500).optional(),
+  currentPassword: z.string().optional(),
+  newPassword: z.string().min(6).max(100).optional(),
+});
 
 // GET /api/profile — full profile with stats
 router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
@@ -125,6 +135,86 @@ router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error("Profile error:", error);
     res.status(500).json({ error: "Failed to fetch profile" });
+  }
+});
+
+// PUT /api/profile — update profile
+router.put("/", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const parsed = updateProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.errors[0].message });
+      return;
+    }
+
+    const { username, email, avatar, currentPassword, newPassword } = parsed.data;
+    const updateData: any = {};
+
+    if (username) {
+      const existing = await prisma.user.findFirst({ where: { username, NOT: { id: req.userId! } } });
+      if (existing) { res.status(409).json({ error: "Username already taken" }); return; }
+      updateData.username = username;
+    }
+    if (email) {
+      const existing = await prisma.user.findFirst({ where: { email, NOT: { id: req.userId! } } });
+      if (existing) { res.status(409).json({ error: "Email already taken" }); return; }
+      updateData.email = email;
+    }
+    if (avatar !== undefined) updateData.avatar = avatar;
+
+    if (newPassword) {
+      if (!currentPassword) { res.status(400).json({ error: "Current password required" }); return; }
+      const user = await prisma.user.findUnique({ where: { id: req.userId! } });
+      if (!user) { res.status(404).json({ error: "User not found" }); return; }
+      const valid = await bcrypt.compare(currentPassword, user.password);
+      if (!valid) { res.status(401).json({ error: "Current password is incorrect" }); return; }
+      updateData.password = await bcrypt.hash(newPassword, 12);
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: req.userId! },
+      data: updateData,
+      select: { id: true, email: true, username: true, avatar: true, createdAt: true },
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error("Update profile error:", error);
+    res.status(500).json({ error: "Failed to update profile" });
+  }
+});
+
+// DELETE /api/profile — delete account (GDPR)
+router.delete("/", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    await prisma.user.delete({ where: { id: req.userId! } });
+    res.json({ message: "Account deleted" });
+  } catch (error) {
+    console.error("Delete profile error:", error);
+    res.status(500).json({ error: "Failed to delete account" });
+  }
+});
+
+// GET /api/profile/export — data export (GDPR)
+router.get("/export", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.userId! },
+      select: { id: true, email: true, username: true, createdAt: true },
+    });
+    const [progress, submissions, notes, flashcards, certificates, achievements] = await Promise.all([
+      prisma.userProgress.findMany({ where: { userId: req.userId! } }),
+      prisma.exerciseSubmission.findMany({ where: { userId: req.userId! } }),
+      prisma.note.findMany({ where: { userId: req.userId! } }),
+      prisma.flashcard.findMany({ where: { userId: req.userId! } }),
+      prisma.certificate.findMany({ where: { userId: req.userId! } }),
+      prisma.userAchievement.findMany({ where: { userId: req.userId! }, include: { achievement: true } }),
+    ]);
+
+    res.json({ user, progress, submissions, notes, flashcards, certificates, achievements });
+  } catch (error) {
+    console.error("Export error:", error);
+    res.status(500).json({ error: "Failed to export data" });
   }
 });
 
