@@ -11,16 +11,18 @@ import {
   LogOut,
   GraduationCap,
   Globe,
+  Bookmark,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLocale } from "@/context/LocaleContext";
 import type { TranslationKey } from "@/lib/translations";
 
-const navItems: { href: string; labelKey: TranslationKey; icon: typeof LayoutDashboard }[] = [
-  { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
-  { href: "/languages", labelKey: "nav.languages", icon: Code2 },
-  { href: "/notes", labelKey: "nav.notes", icon: StickyNote },
-  { href: "/profile", labelKey: "nav.profile", icon: User },
+const navItems: { href: string; label: string; icon: typeof LayoutDashboard }[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/languages", label: "Languages", icon: Code2 },
+  { href: "/bookmarks", label: "Bookmarks", icon: Bookmark },
+  { href: "/notes", label: "Notes", icon: StickyNote },
+  { href: "/profile", label: "Profile", icon: User },
 ];
 
 export default function Sidebar() {
@@ -55,7 +57,7 @@ export default function Sidebar() {
               }`}
             >
               <Icon className="h-5 w-5 flex-shrink-0" />
-              {t(item.labelKey)}
+              {item.label}
             </Link>
           );
         })}

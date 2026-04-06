@@ -10,6 +10,7 @@ import { Search } from "lucide-react";
 export default function LanguagesPage() {
   const [languages, setLanguages] = useState<any[]>([]);
   const [search, setSearch] = useState("");
+  const [difficulty, setDifficulty] = useState<"all" | "beginner" | "intermediate" | "advanced">("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,9 +23,17 @@ export default function LanguagesPage() {
 
   const filtered = languages.filter(
     (l) =>
-      l.name.toLowerCase().includes(search.toLowerCase()) ||
-      l.description.toLowerCase().includes(search.toLowerCase())
+      (difficulty === "all" || l.difficulty.toLowerCase() === difficulty) &&
+      (l.name.toLowerCase().includes(search.toLowerCase()) ||
+       l.description.toLowerCase().includes(search.toLowerCase()))
   );
+
+  const difficultyOptions: { value: "all" | "beginner" | "intermediate" | "advanced"; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "beginner", label: "Beginner" },
+    { value: "intermediate", label: "Intermediate" },
+    { value: "advanced", label: "Advanced" },
+  ];
 
   return (
     <AppShell>
@@ -48,6 +57,28 @@ export default function LanguagesPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+        </div>
+
+        {/* Difficulty filter chips */}
+        <div className="flex flex-wrap gap-2">
+          {difficultyOptions.map((opt) => (
+            <button
+              key={opt.value}
+              onClick={() => setDifficulty(opt.value)}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                difficulty === opt.value
+                  ? "bg-brand-600 text-white"
+                  : "bg-surface-800 text-surface-400 hover:bg-surface-700 hover:text-surface-200"
+              }`}
+            >
+              {opt.label}
+              {opt.value !== "all" && (
+                <span className="ml-1.5 text-xs opacity-70">
+                  ({languages.filter(l => opt.value === "all" || l.difficulty.toLowerCase() === opt.value).length})
+                </span>
+              )}
+            </button>
+          ))}
         </div>
 
         {loading ? (

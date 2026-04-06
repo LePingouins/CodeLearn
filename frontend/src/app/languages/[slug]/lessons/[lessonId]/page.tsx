@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
@@ -14,9 +14,57 @@ import {
   BookOpen,
   Code2,
   Eye,
+  Copy,
+  Check,
+  Bookmark,
+  BookmarkCheck,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+// ── Copy button for code blocks ─────────────────────────────────────────
+function CopyButton({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <button
+      onClick={copy}
+      className="absolute right-2 top-2 rounded-md p-1.5 text-surface-400 hover:bg-surface-700 hover:text-surface-200 transition-colors"
+      title={copied ? "Copied!" : "Copy code"}
+    >
+      {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+    </button>
+  );
+}
+
+// ── Bookmark helpers ─────────────────────────────────────────────────────
+const BOOKMARKS_KEY = "codelearn_bookmarks";
+
+interface BookmarkEntry {
+  lessonId: string;
+  lessonTitle: string;
+  languageName: string;
+  languageSlug: string;
+  moduleTitle: string;
+  savedAt: string;
+}
+
+function getBookmarks(): BookmarkEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveBookmarks(bookmarks: BookmarkEntry[]) {
+  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+}
 
 const HtmlLivePreview = dynamic(
   () => import("@/components/practice/HtmlLivePreview"),
@@ -32,6 +80,7 @@ export default function LessonPage() {
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState(false);
   const [tab, setTab] = useState<"lesson" | "exercises" | "playground">("lesson");
+  const [bookmarked, setBookmarked] = useState(false);
   const isHtmlCss = slug === "html" || slug === "css";
 
   useEffect(() => {
@@ -41,6 +90,33 @@ export default function LessonPage() {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [lessonId]);
+
+  // Check bookmark status once lesson loads
+  useEffect(() => {
+    if (!lessonId) return;
+    const bms = getBookmarks();
+    setBookmarked(bms.some((b) => b.lessonId === lessonId));
+  }, [lessonId]);
+
+  const toggleBookmark = useCallback(() => {
+    if (!lesson) return;
+    const bms = getBookmarks();
+    if (bookmarked) {
+      saveBookmarks(bms.filter((b) => b.lessonId === lessonId));
+      setBookmarked(false);
+    } else {
+      const entry: BookmarkEntry = {
+        lessonId,
+        lessonTitle: lesson.title,
+        languageName: lesson.module.language.name,
+        languageSlug: slug,
+        moduleTitle: lesson.module.title,
+        savedAt: new Date().toISOString(),
+      };
+      saveBookmarks([entry, ...bms]);
+      setBookmarked(true);
+    }
+  }, [lesson, lessonId, slug, bookmarked]);
 
   const handleComplete = async () => {
     setCompleting(true);
@@ -112,6 +188,13 @@ export default function LessonPage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <button
+                onClick={toggleBookmark}
+                className={`rounded-lg p-2 transition-colors ${bookmarked ? "text-amber-400 bg-amber-400/10 hover:bg-amber-400/20" : "text-surface-400 hover:bg-surface-700 hover:text-surface-200"}`}
+                title={bookmarked ? "Remove bookmark" : "Bookmark this lesson"}
+              >
+                {bookmarked ? <BookmarkCheck className="h-5 w-5" /> : <Bookmark className="h-5 w-5" />}
+              </button>
               {lesson.completed ? (
                 <span className="flex items-center gap-2 text-sm font-medium text-emerald-400">
                   <CheckCircle2 className="h-5 w-5" /> Completed
@@ -172,7 +255,30 @@ export default function LessonPage() {
         {tab === "lesson" ? (
           <div className="card">
             <div className="prose max-w-none">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  code({ node, className, children, ...props }: any) {
+                    const isBlock = className?.startsWith("language-");
+                    const codeText = String(children).replace(/\n$/, "");
+                    if (isBlock) {
+                      return (
+                        <div className="relative group">
+                          <CopyButton code={codeText} />
+                          <code className={className} {...props}>
+                            {children}
+                          </code>
+                        </div>
+                      );
+                    }
+                    return (
+                      <code className={className} {...props}>
+                        {children}
+                      </code>
+                    );
+                  },
+                }}
+              >
                 {lesson.content}
               </ReactMarkdown>
             </div>

@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import Sidebar from "./Sidebar";
+import dynamic from "next/dynamic";
+
+const FloatingNotepad = dynamic(
+  () => import("@/components/notes/FloatingNotepad"),
+  { ssr: false }
+);
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -38,6 +44,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <main className="ml-64 flex-1">
         <div className="mx-auto max-w-7xl px-6 py-8">{children}</div>
       </main>
+      <FloatingNotepad />
     </div>
   );
 }

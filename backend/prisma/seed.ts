@@ -9,7 +9,7 @@ async function main() {
   const existingLanguages = await prisma.language.count();
   if (existingLanguages > 7) {
     console.log("Database already has new languages. Skipping full re-seed.");
-    return;
+    // Do NOT return — deep-dive modules are seeded further below.
   }
 
   if (existingLanguages === 0) {
@@ -3310,6 +3310,2914 @@ This **iterative, structured approach** gets much better results than one big pr
     console.log("✅ New languages seeded: Ruby, Go, Rust, TypeScript, SQL, AI Prompting");
   } else {
     console.log("New languages already exist. Skipping.");
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  DEEP-DIVE MODULES: Loops, Iterators, Arrays, Libraries, Algorithms
+  // ═══════════════════════════════════════════════════════════════════════
+  const existingDeepDive = await prisma.module.findFirst({
+    where: { title: { contains: "Deep Dive" } },
+  });
+
+  if (!existingDeepDive) {
+    console.log("🌱 Adding deep-dive modules...");
+
+    const jsLang   = await prisma.language.findUnique({ where: { slug: "javascript" } });
+    const pyLang   = await prisma.language.findUnique({ where: { slug: "python" } });
+    const javaLang = await prisma.language.findUnique({ where: { slug: "java" } });
+    const csLang   = await prisma.language.findUnique({ where: { slug: "csharp" } });
+    const cppLang  = await prisma.language.findUnique({ where: { slug: "cpp" } });
+
+    // ── JAVASCRIPT DEEP DIVE ──────────────────────────────────────────────
+    if (jsLang) {
+      const jsM2 = await prisma.module.create({
+        data: {
+          languageId: jsLang.id,
+          title: "JavaScript Deep Dive",
+          description: "Loops, iterators, arrays, libraries, and algorithms",
+          order: 2,
+        },
+      });
+
+      // Lesson 1 — Why Use Loops?
+      const jsDL1 = await prisma.lesson.create({
+        data: {
+          moduleId: jsM2.id,
+          title: "Why Use Loops & When To Use Each",
+          order: 1,
+          type: "theory",
+          content: `# Why Use Loops — And When To Use Each One
+
+Loops are one of the most fundamental tools in programming. Without them you would have to write the same code hundreds of times. With a loop you say **"do this thing repeatedly until some condition is met."**
+
+## The Problem Loops Solve
+
+Imagine you want to greet 1000 users by name. Without a loop:
+
+\`\`\`javascript
+console.log("Hello, Alice!");
+console.log("Hello, Bob!");
+// ... 998 more lines ...
+\`\`\`
+
+With a loop:
+
+\`\`\`javascript
+const users = ["Alice", "Bob", "Carol", /* ...997 more */];
+for (const user of users) {
+  console.log(\`Hello, \${user}!\`);
+}
+\`\`\`
+
+Same result. Infinite scalability.
+
+---
+
+## The \`for\` Loop — When You Know the Count
+
+Use when you need a **counter** or know exactly how many times to loop.
+
+\`\`\`javascript
+for (let i = 0; i < 10; i++) {
+  console.log(i);
+}
+\`\`\`
+
+**Three parts**: \`init ; condition ; increment\`
+
+Best for:
+- Counting (0 to N)
+- Accessing array elements by index
+- Nested loops (e.g. 2D grids)
+
+\`\`\`javascript
+// Building a multiplication table
+for (let i = 1; i <= 5; i++) {
+  for (let j = 1; j <= 5; j++) {
+    process.stdout.write(\`\${i * j}\t\`);
+  }
+  console.log();
+}
+\`\`\`
+
+---
+
+## The \`while\` Loop — When You Don't Know the Count
+
+Use when you loop **until an unknown condition is met**.
+
+\`\`\`javascript
+// Read until user types "quit"
+let input = "";
+while (input !== "quit") {
+  input = getUserInput(); // imaginary function
+  processInput(input);
+}
+\`\`\`
+
+\`\`\`javascript
+// Retry until success
+let success = false;
+let attempts = 0;
+while (!success && attempts < 3) {
+  success = tryConnectToServer();
+  attempts++;
+}
+\`\`\`
+
+⚠️ **Infinite loop danger**: always make sure the condition can eventually become false.
+
+---
+
+## The \`do...while\` Loop — Always Runs At Least Once
+
+\`\`\`javascript
+let password;
+do {
+  password = prompt("Enter password:");
+} while (password.length < 8);
+\`\`\`
+
+The body runs **first**, then the condition is checked. Useful for menus and validation.
+
+---
+
+## \`for...of\` — Iterating Values (Modern, Preferred)
+
+Clean syntax for iterating over any **iterable** (arrays, strings, Maps, Sets, generators):
+
+\`\`\`javascript
+const scores = [87, 92, 78, 95, 61];
+let total = 0;
+
+for (const score of scores) {
+  total += score;
+}
+
+console.log(\`Average: \${total / scores.length}\`);
+\`\`\`
+
+Also works on strings:
+\`\`\`javascript
+for (const char of "hello") {
+  console.log(char); // h e l l o
+}
+\`\`\`
+
+---
+
+## \`for...in\` — Iterating Object Keys
+
+Use only for **object properties** (not arrays!):
+
+\`\`\`javascript
+const config = { host: "localhost", port: 3000, debug: true };
+
+for (const key in config) {
+  console.log(\`\${key}: \${config[key]}\`);
+}
+\`\`\`
+
+⚠️ Avoid \`for...in\` on arrays — use \`for...of\` or array methods instead.
+
+---
+
+## Array Method Loops — The Functional Style
+
+Modern JavaScript prefers **method chaining** over explicit loops:
+
+\`\`\`javascript
+const orders = [
+  { id: 1, total: 120, status: "paid" },
+  { id: 2, total: 45,  status: "pending" },
+  { id: 3, total: 300, status: "paid" },
+];
+
+// forEach — side effects only (no return value)
+orders.forEach(order => console.log(order.id));
+
+// map — transform each item (returns new array)
+const totals = orders.map(o => o.total);        // [120, 45, 300]
+
+// filter — keep matching items
+const paid = orders.filter(o => o.status === "paid"); // 2 items
+
+// reduce — accumulate a value
+const revenue = orders
+  .filter(o => o.status === "paid")
+  .reduce((sum, o) => sum + o.total, 0);        // 420
+\`\`\`
+
+---
+
+## Quick Decision Guide
+
+| Situation | Best Choice |
+|-----------|-------------|
+| Known iteration count | \`for\` |
+| Iterate array values | \`for...of\` or \`.forEach()\` |
+| Iterate object keys | \`for...in\` |
+| Unknown stop condition | \`while\` |
+| Must run at least once | \`do...while\` |
+| Transform array | \`.map()\` |
+| Filter array | \`.filter()\` |
+| Accumulate value | \`.reduce()\` |
+| Stop early on condition | \`for...of\` + \`break\` |
+
+---
+
+## Performance Notes
+
+- \`for\` loops are the fastest (minimal overhead)
+- \`for...of\` is nearly as fast and more readable
+- \`.forEach()\` can't use \`break\` or \`continue\` — use \`for...of\` if you need those
+- \`.map()/.filter()\` create new arrays — for very large data, consider streaming or generators`,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: jsDL1.id,
+            type: "quiz",
+            prompt: "Which loop should you use when you don't know how many times to iterate?",
+            options: JSON.stringify(["for", "for...of", "while", "forEach"]),
+            answer: "while",
+            order: 1,
+          },
+          {
+            lessonId: jsDL1.id,
+            type: "quiz",
+            prompt: "Which array method transforms each element and returns a NEW array?",
+            options: JSON.stringify([".forEach()", ".filter()", ".map()", ".reduce()"]),
+            answer: ".map()",
+            order: 2,
+          },
+          {
+            lessonId: jsDL1.id,
+            type: "code",
+            prompt: "Using a for...of loop, print the sum of all numbers in the array [10, 20, 30, 40]. Print just the final sum.",
+            answer: "100",
+            starterCode: "const nums = [10, 20, 30, 40];\n// Loop and sum\n",
+            language: "javascript",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "100" }]),
+            order: 3,
+          },
+        ],
+      });
+
+      // Lesson 2 — Iterators & Generators
+      const jsDL2 = await prisma.lesson.create({
+        data: {
+          moduleId: jsM2.id,
+          title: "Iterators & Generators",
+          order: 2,
+          type: "theory",
+          content: `# Iterators & Generators
+
+## What Is an Iterator?
+
+An **iterator** is any object that follows the **Iterator Protocol** — it has a \`next()\` method that returns \`{ value, done }\`.
+
+\`\`\`javascript
+const arr = [1, 2, 3];
+const iter = arr[Symbol.iterator](); // get the iterator
+
+console.log(iter.next()); // { value: 1, done: false }
+console.log(iter.next()); // { value: 2, done: false }
+console.log(iter.next()); // { value: 3, done: false }
+console.log(iter.next()); // { value: undefined, done: true }
+\`\`\`
+
+\`for...of\` works on anything that is **iterable** — arrays, strings, Maps, Sets, and more.
+
+---
+
+## What Is Iterable?
+
+An object is **iterable** if it has a \`[Symbol.iterator]()\` method. Built-in iterables:
+
+\`\`\`javascript
+// Arrays
+for (const x of [1, 2, 3]) { }
+
+// Strings (iterates characters)
+for (const ch of "abc") { }
+
+// Map & Set
+for (const [key, val] of new Map([["a", 1]])) { }
+
+// Arguments object, NodeLists, etc.
+\`\`\`
+
+---
+
+## Custom Iterators
+
+You can make any object iterable:
+
+\`\`\`javascript
+const range = {
+  from: 1,
+  to: 5,
+  [Symbol.iterator]() {
+    let current = this.from;
+    const last = this.to;
+    return {
+      next() {
+        if (current <= last) {
+          return { value: current++, done: false };
+        }
+        return { value: undefined, done: true };
+      }
+    };
+  }
+};
+
+for (const n of range) {
+  console.log(n); // 1 2 3 4 5
+}
+\`\`\`
+
+---
+
+## Generators — The Easy Way
+
+**Generator functions** (\`function*\`) produce iterators automatically using \`yield\`:
+
+\`\`\`javascript
+function* range(start, end) {
+  for (let i = start; i <= end; i++) {
+    yield i; // pause and emit a value
+  }
+}
+
+for (const n of range(1, 5)) {
+  console.log(n); // 1 2 3 4 5
+}
+\`\`\`
+
+Think of \`yield\` as a pauseable \`return\`. The function pauses at each \`yield\`, and resumes when \`next()\` is called.
+
+---
+
+## Infinite Generators (Lazy Sequences)
+
+Generators are **lazy** — they only compute values when needed:
+
+\`\`\`javascript
+function* naturals() {
+  let n = 1;
+  while (true) {       // infinite! But only computes on demand
+    yield n++;
+  }
+}
+
+const gen = naturals();
+console.log(gen.next().value); // 1
+console.log(gen.next().value); // 2
+console.log(gen.next().value); // 3
+
+// Take first 10 natural numbers
+function take(gen, n) {
+  const result = [];
+  for (const val of gen) {
+    result.push(val);
+    if (result.length >= n) break;
+  }
+  return result;
+}
+
+console.log(take(naturals(), 10)); // [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+\`\`\`
+
+---
+
+## Practical Generator Patterns
+
+### Pagination
+\`\`\`javascript
+async function* paginate(fetchPage, totalPages) {
+  for (let page = 1; page <= totalPages; page++) {
+    const data = await fetchPage(page);
+    yield* data; // yield each item from the page
+  }
+}
+\`\`\`
+
+### ID Generator
+\`\`\`javascript
+function* idGenerator(prefix = "id") {
+  let count = 1;
+  while (true) {
+    yield \`\${prefix}-\${count++}\`;
+  }
+}
+
+const ids = idGenerator("user");
+console.log(ids.next().value); // "user-1"
+console.log(ids.next().value); // "user-2"
+\`\`\`
+
+---
+
+## Key Differences
+
+| Feature | Regular Function | Generator |
+|---------|-----------------|-----------|
+| Returns | Once | Many times (on demand) |
+| Keyword | \`function\` | \`function*\` |
+| Values | \`return\` | \`yield\` |
+| Restartable | No | Yes (via iterator) |
+| Lazy | No | Yes |`,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: jsDL2.id,
+            type: "quiz",
+            prompt: "What does a generator function use instead of `return` to produce multiple values?",
+            options: JSON.stringify(["emit", "yield", "send", "produce"]),
+            answer: "yield",
+            order: 1,
+          },
+          {
+            lessonId: jsDL2.id,
+            type: "quiz",
+            prompt: "What does iter.next() return?",
+            options: JSON.stringify(["Just the value", "An object with { value, done }", "An array", "A Promise"]),
+            answer: "An object with { value, done }",
+            order: 2,
+          },
+        ],
+      });
+
+      // Lesson 3 — Arrays In Depth
+      const jsDL3 = await prisma.lesson.create({
+        data: {
+          moduleId: jsM2.id,
+          title: "Arrays In Depth — Every Method You Need",
+          order: 3,
+          type: "theory",
+          content: `# Arrays In Depth — Every Method You Need
+
+Arrays are the most-used data structure in JavaScript. Mastering all their methods makes you dramatically more productive.
+
+## Creating Arrays
+
+\`\`\`javascript
+const a = [1, 2, 3];                     // literal (most common)
+const b = Array.from({ length: 5 }, (_, i) => i * 2); // [0,2,4,6,8]
+const c = Array.from("hello");           // ["h","e","l","l","o"]
+const d = [...a, ...b];                  // spread to combine
+\`\`\`
+
+---
+
+## Transformation Methods (return new arrays)
+
+\`\`\`javascript
+const nums = [1, 2, 3, 4, 5];
+
+// map — transform each element
+nums.map(n => n ** 2)          // [1, 4, 9, 16, 25]
+
+// filter — keep matching elements
+nums.filter(n => n % 2 === 0)  // [2, 4]
+
+// flatMap — map then flatten one level
+[[1,2],[3,4]].flatMap(x => x)  // [1,2,3,4]
+[1, 2, 3].flatMap(n => [n, n * 2]) // [1,2,2,4,3,6]
+
+// slice — extract a portion (non-destructive)
+nums.slice(1, 3)               // [2, 3]
+nums.slice(-2)                 // [4, 5]
+\`\`\`
+
+---
+
+## Search Methods
+
+\`\`\`javascript
+const fruits = ["apple", "banana", "cherry", "banana"];
+
+// find — first element matching condition
+fruits.find(f => f.startsWith("c"))      // "cherry"
+
+// findIndex — index of first match
+fruits.findIndex(f => f === "banana")    // 1
+
+// indexOf / lastIndexOf — by equality
+fruits.indexOf("banana")                 // 1
+fruits.lastIndexOf("banana")             // 3
+
+// includes — boolean check
+fruits.includes("cherry")               // true
+
+// some — does ANY element match?
+nums.some(n => n > 4)                   // true
+
+// every — do ALL elements match?
+nums.every(n => n > 0)                  // true
+\`\`\`
+
+---
+
+## Accumulation Methods
+
+\`\`\`javascript
+// reduce — fold array into a single value
+const sum = [1,2,3,4,5].reduce((acc, n) => acc + n, 0);  // 15
+
+// Build an object from an array
+const words = ["hello", "world", "foo"];
+const lengths = words.reduce((obj, w) => {
+  obj[w] = w.length;
+  return obj;
+}, {}); // { hello: 5, world: 5, foo: 3 }
+
+// reduceRight — same but right to left
+["a","b","c"].reduceRight((acc, x) => acc + x, "") // "cba"
+\`\`\`
+
+---
+
+## Sorting & Reversing
+
+\`\`\`javascript
+// sort — mutates original array!
+[3,1,4,1,5].sort()                    // [1,1,3,4,5] (works for strings)
+[3,1,4,1,5].sort((a,b) => a - b)     // [1,1,3,4,5] ascending
+[3,1,4,1,5].sort((a,b) => b - a)     // [5,4,3,1,1] descending
+
+// Sort objects by a property
+const people = [{ name:"Bob", age:30 }, { name:"Alice", age:25 }];
+people.sort((a, b) => a.age - b.age); // sorted by age
+
+// reverse — mutates original
+[1,2,3].reverse() // [3,2,1]
+
+// Non-destructive sort (ES2023)
+const sorted = [...arr].sort((a,b) => a - b); // copy first!
+\`\`\`
+
+---
+
+## Mutation Methods (modify original)
+
+\`\`\`javascript
+const arr = [1, 2, 3];
+
+arr.push(4)        // add to end   → [1,2,3,4]
+arr.pop()          // remove end   → [1,2,3]
+arr.unshift(0)     // add to start → [0,1,2,3]
+arr.shift()        // remove start → [1,2,3]
+
+arr.splice(1, 1)   // remove 1 element at index 1
+arr.splice(1, 0, 99) // insert 99 at index 1
+
+arr.fill(0, 2, 4)  // fill positions 2–3 with 0
+\`\`\`
+
+---
+
+## Flattening
+
+\`\`\`javascript
+[1, [2, 3], [4, [5, 6]]].flat()      // [1,2,3,4,[5,6]]  (depth 1)
+[1, [2, 3], [4, [5, 6]]].flat(2)     // [1,2,3,4,5,6]    (depth 2)
+[1, [2, [3, [4]]]].flat(Infinity)    // [1,2,3,4]
+\`\`\`
+
+---
+
+## Utility Methods
+
+\`\`\`javascript
+// join — array to string
+["a","b","c"].join("-")        // "a-b-c"
+["a","b","c"].join("")         // "abc"
+
+// Array.isArray
+Array.isArray([1,2,3])        // true
+Array.isArray("hello")        // false
+
+// entries, keys, values
+for (const [i, v] of ["a","b","c"].entries()) {
+  console.log(i, v); // 0 a, 1 b, 2 c
+}
+\`\`\`
+
+---
+
+## Chaining — The Power Move
+
+\`\`\`javascript
+const data = [
+  { name: "Alice", score: 92, active: true },
+  { name: "Bob",   score: 45, active: false },
+  { name: "Carol", score: 78, active: true },
+  { name: "Dave",  score: 88, active: true },
+];
+
+const topActiveNames = data
+  .filter(d => d.active)          // keep active
+  .filter(d => d.score >= 75)     // keep high scorers
+  .sort((a, b) => b.score - a.score) // sort descending
+  .map(d => d.name);              // extract names
+
+console.log(topActiveNames); // ["Alice", "Dave", "Carol"]
+\`\`\``,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: jsDL3.id,
+            type: "code",
+            prompt: "Given [1, 2, 3, 4, 5, 6], use .filter() and .map() to: keep only even numbers, then double each. Print the result as a comma-separated string with .join(',').",
+            answer: "4,8,12",
+            starterCode: "const nums = [1, 2, 3, 4, 5, 6];\n// filter evens, double them, join with ,\n",
+            language: "javascript",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "4,8,12" }]),
+            order: 1,
+          },
+          {
+            lessonId: jsDL3.id,
+            type: "quiz",
+            prompt: "Which method checks if AT LEAST ONE element satisfies a condition?",
+            options: JSON.stringify([".every()", ".includes()", ".some()", ".find()"]),
+            answer: ".some()",
+            order: 2,
+          },
+          {
+            lessonId: jsDL3.id,
+            type: "output-predict",
+            prompt: 'What is the output?\n```javascript\nconst result = [1,2,3,4].reduce((acc, n) => acc + n, 10);\nconsole.log(result);\n```',
+            answer: "20",
+            order: 3,
+          },
+        ],
+      });
+
+      // Lesson 4 — Essential Libraries & npm
+      const jsDL4 = await prisma.lesson.create({
+        data: {
+          moduleId: jsM2.id,
+          title: "Essential Libraries & the npm Ecosystem",
+          order: 4,
+          type: "theory",
+          content: `# Essential Libraries & the npm Ecosystem
+
+## What is npm?
+
+**npm** (Node Package Manager) is the world's largest software registry. It hosts over 2 million packages you can install and use in your projects.
+
+\`\`\`bash
+# Install a package
+npm install lodash
+
+# Install as dev dependency
+npm install --save-dev jest
+
+# Run a script
+npm run build
+\`\`\`
+
+## package.json — Your Project's Manifest
+
+\`\`\`json
+{
+  "name": "my-app",
+  "version": "1.0.0",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "dayjs": "^1.11.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "jest": "^29.0.0"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "build": "tsc",
+    "test": "jest"
+  }
+}
+\`\`\`
+
+---
+
+## Essential Utility Libraries
+
+### Lodash — The Swiss Army Knife
+
+\`\`\`javascript
+import _ from "lodash";
+
+// Deep clone (solves "reference" problems)
+const copy = _.cloneDeep(complexObject);
+
+// Grouping
+const byStatus = _.groupBy(orders, "status");
+// { paid: [...], pending: [...] }
+
+// Chunk an array
+_.chunk([1,2,3,4,5], 2); // [[1,2],[3,4],[5]]
+
+// Debounce (delay execution)
+const save = _.debounce(() => api.save(data), 500);
+\`\`\`
+
+### Day.js — Dates Made Easy
+
+\`\`\`javascript
+import dayjs from "dayjs";
+
+dayjs("2025-01-15").format("MMMM D, YYYY"); // "January 15, 2025"
+dayjs().add(7, "day").toISOString()          // 7 days from now
+dayjs("2025-01-01").diff("2024-01-01", "year") // 1
+dayjs("2025-06-15").fromNow()               // "in 2 months"
+\`\`\`
+
+### Zod — Runtime Type Validation
+
+\`\`\`javascript
+import { z } from "zod";
+
+const UserSchema = z.object({
+  name: z.string().min(1),
+  email: z.string().email(),
+  age: z.number().int().positive().optional(),
+});
+
+const result = UserSchema.safeParse({ name: "Alice", email: "alice@example.com" });
+if (result.success) {
+  console.log(result.data); // typed and validated
+} else {
+  console.log(result.error.flatten()); // human-readable errors
+}
+\`\`\`
+
+---
+
+## HTTP Requests
+
+### Axios — HTTP Client
+
+\`\`\`javascript
+import axios from "axios";
+
+// GET
+const { data } = await axios.get("https://api.example.com/users");
+
+// POST with JSON body
+const response = await axios.post("/api/login", {
+  email: "alice@example.com",
+  password: "secret"
+});
+
+// Interceptors (add auth header everywhere)
+axios.defaults.headers.common["Authorization"] = \`Bearer \${token}\`;
+\`\`\`
+
+---
+
+## Backend Libraries
+
+### Express — Web Framework
+
+\`\`\`javascript
+import express from "express";
+const app = express();
+
+app.use(express.json());
+
+app.get("/api/users", async (req, res) => {
+  const users = await db.getUsers();
+  res.json(users);
+});
+
+app.listen(3000, () => console.log("Server running"));
+\`\`\`
+
+### Prisma — Database ORM
+
+\`\`\`javascript
+import { PrismaClient } from "@prisma/client";
+const prisma = new PrismaClient();
+
+// Type-safe database queries
+const users = await prisma.user.findMany({
+  where: { active: true },
+  orderBy: { createdAt: "desc" },
+});
+\`\`\`
+
+---
+
+## Testing
+
+### Jest
+
+\`\`\`javascript
+// math.js
+export const add = (a, b) => a + b;
+
+// math.test.js
+import { add } from "./math";
+
+test("adds two numbers", () => {
+  expect(add(2, 3)).toBe(5);
+  expect(add(-1, 1)).toBe(0);
+});
+\`\`\`
+
+---
+
+## Frontend Frameworks
+
+| Library/Framework | Why Use It |
+|-------------------|-----------|
+| **React** | Component-based UI, huge ecosystem |
+| **Vue.js** | Gentle learning curve, reactive |
+| **Svelte** | Compiles away at build time, tiny bundles |
+| **Next.js** | React + SSR + routing + API routes |
+| **Vite** | Lightning-fast dev/build tool |
+
+---
+
+## Key Rule: Don't Over-Install
+
+Before adding a package, ask:
+1. Is it actively maintained? (check GitHub)
+2. Does it work with your environment?
+3. Could you write 10 lines instead?
+
+Popular choices: **axios** for HTTP, **dayjs** for dates, **zod** for validation, **lodash** for utilities.`,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: jsDL4.id,
+            type: "quiz",
+            prompt: "What file defines a JavaScript project's dependencies?",
+            options: JSON.stringify(["index.js", "package.json", "config.js", "dependencies.json"]),
+            answer: "package.json",
+            order: 1,
+          },
+          {
+            lessonId: jsDL4.id,
+            type: "quiz",
+            prompt: "Which library is best for HTTP requests in JavaScript?",
+            options: JSON.stringify(["lodash", "dayjs", "axios", "zod"]),
+            answer: "axios",
+            order: 2,
+          },
+        ],
+      });
+
+      // Lesson 5 — Algorithms Basics
+      const jsDL5 = await prisma.lesson.create({
+        data: {
+          moduleId: jsM2.id,
+          title: "Algorithm Basics & Big O Notation",
+          order: 5,
+          type: "theory",
+          content: `# Algorithm Basics & Big O Notation
+
+## What is an Algorithm?
+
+An **algorithm** is a precise sequence of steps to solve a problem. The same problem can have many algorithms — some much faster than others.
+
+**Example**: Finding a name in a phone book of 10 million entries:
+- Check every page: 10 million operations
+- Open to the middle, go left or right: ~23 operations (binary search!)
+
+---
+
+## Big O Notation — Measuring Speed
+
+Big O describes how an algorithm **scales** as input size grows (worst case).
+
+| Notation | Name | Example |
+|----------|------|---------|
+| O(1) | Constant | Array index access |
+| O(log n) | Logarithmic | Binary search |
+| O(n) | Linear | Loop through array |
+| O(n log n) | Log-linear | Merge sort |
+| O(n²) | Quadratic | Nested loops |
+| O(2ⁿ) | Exponential | Fibonacci (naive) |
+
+### Visualizing Growth
+
+For n = 1000:
+- O(1): **1** operation
+- O(log n): **~10** operations
+- O(n): **1,000** operations
+- O(n²): **1,000,000** operations
+- O(2ⁿ): won't finish in our lifetime 😱
+
+---
+
+## Linear Search — O(n)
+
+Check every element until found:
+
+\`\`\`javascript
+function linearSearch(arr, target) {
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] === target) return i;
+  }
+  return -1;
+}
+
+linearSearch([5, 3, 8, 1, 9], 8); // 2 (index)
+\`\`\`
+
+**When to use**: Unsorted data, small arrays.
+
+---
+
+## Binary Search — O(log n)
+
+Only works on **sorted** arrays. Check the middle, discard half:
+
+\`\`\`javascript
+function binarySearch(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+
+    if (arr[mid] === target) return mid;
+    if (arr[mid] < target) left = mid + 1;
+    else right = mid - 1;
+  }
+
+  return -1;
+}
+
+binarySearch([1, 3, 5, 7, 9, 11, 13], 7); // 3
+\`\`\`
+
+**Why it's fast**: Each step eliminates half the remaining elements. 1 million items → only 20 steps.
+
+---
+
+## Bubble Sort — O(n²)
+
+Repeatedly swap adjacent elements that are out of order:
+
+\`\`\`javascript
+function bubbleSort(arr) {
+  const a = [...arr]; // don't mutate original
+  for (let i = 0; i < a.length; i++) {
+    for (let j = 0; j < a.length - i - 1; j++) {
+      if (a[j] > a[j + 1]) {
+        [a[j], a[j + 1]] = [a[j + 1], a[j]]; // swap
+      }
+    }
+  }
+  return a;
+}
+
+bubbleSort([5, 3, 8, 1, 9]); // [1, 3, 5, 8, 9]
+\`\`\`
+
+Simple but slow. Fine for learning, not for production.
+
+---
+
+## Merge Sort — O(n log n)
+
+Divide, sort each half recursively, then merge:
+
+\`\`\`javascript
+function mergeSort(arr) {
+  if (arr.length <= 1) return arr;
+
+  const mid = Math.floor(arr.length / 2);
+  const left  = mergeSort(arr.slice(0, mid));
+  const right = mergeSort(arr.slice(mid));
+
+  return merge(left, right);
+}
+
+function merge(left, right) {
+  const result = [];
+  let i = 0, j = 0;
+
+  while (i < left.length && j < right.length) {
+    if (left[i] <= right[j]) result.push(left[i++]);
+    else result.push(right[j++]);
+  }
+
+  return [...result, ...left.slice(i), ...right.slice(j)];
+}
+\`\`\`
+
+---
+
+## Common Data Structures
+
+\`\`\`javascript
+// Stack — LIFO (Last In, First Out)
+const stack = [];
+stack.push(1);       // [1]
+stack.push(2);       // [1, 2]
+stack.pop();         // 2 (removes last)
+
+// Queue — FIFO (First In, First Out)
+const queue = [];
+queue.push(1);       // [1]
+queue.push(2);       // [1, 2]
+queue.shift();       // 1 (removes first)
+
+// Set — unique values, O(1) lookup
+const seen = new Set();
+seen.add(5);
+seen.has(5);         // true
+seen.size;           // 1
+
+// Map — key-value, any key type, O(1) lookup
+const map = new Map();
+map.set("score", 100);
+map.get("score");    // 100
+\`\`\`
+
+---
+
+## Practical Tips
+
+1. **Use built-in \`.sort()\`** for production — it's optimised (typically Timsort, O(n log n))
+2. **Use \`Set\` for deduplication** — O(1) lookups vs O(n) for arrays
+3. **Use \`Map\` for counting/grouping** — cleaner than object keys
+4. **Prefer binary search** when data is sorted
+5. **Memoize expensive recursion** to avoid exponential blow-up`,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: jsDL5.id,
+            type: "quiz",
+            prompt: "What is the time complexity of binary search?",
+            options: JSON.stringify(["O(1)", "O(n)", "O(log n)", "O(n²)"]),
+            answer: "O(log n)",
+            order: 1,
+          },
+          {
+            lessonId: jsDL5.id,
+            type: "code",
+            prompt: "Implement linearSearch: loop through arr and return the index of target, or -1 if not found. Search for 8 in [3, 7, 8, 1, 5] and print the result.",
+            answer: "2",
+            starterCode: "function linearSearch(arr, target) {\n  // your code\n}\n\nconsole.log(linearSearch([3, 7, 8, 1, 5], 8));\n",
+            language: "javascript",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "2" }]),
+            order: 2,
+          },
+        ],
+      });
+    }
+
+    // ── PYTHON DEEP DIVE ──────────────────────────────────────────────────
+    if (pyLang) {
+      const pyM2 = await prisma.module.create({
+        data: {
+          languageId: pyLang.id,
+          title: "Python Deep Dive",
+          description: "Loops, iterators, collections, the standard library, and algorithms",
+          order: 2,
+        },
+      });
+
+      const pyDL1 = await prisma.lesson.create({
+        data: {
+          moduleId: pyM2.id,
+          title: "Loops & Iteration Patterns",
+          order: 1,
+          type: "theory",
+          content: `# Loops & Iteration Patterns in Python
+
+Python's loop tools go far beyond basic \`for\` and \`while\`. Learning them makes your code cleaner and more Pythonic.
+
+## The for Loop — Iterating Over Anything
+
+\`\`\`python
+# Over a list
+for fruit in ["apple", "banana", "cherry"]:
+    print(fruit)
+
+# Over a string
+for char in "hello":
+    print(char)  # h e l l o
+
+# Over a range
+for i in range(10):
+    print(i)  # 0..9
+
+# range(start, stop, step)
+for i in range(0, 20, 5):
+    print(i)  # 0 5 10 15
+\`\`\`
+
+---
+
+## enumerate() — Index + Value Together
+
+No more \`i = 0\` boilerplate:
+
+\`\`\`python
+fruits = ["apple", "banana", "cherry"]
+for i, fruit in enumerate(fruits):
+    print(f"{i}: {fruit}")
+# 0: apple
+# 1: banana
+# 2: cherry
+
+# Start index at 1
+for i, fruit in enumerate(fruits, start=1):
+    print(f"{i}. {fruit}")
+\`\`\`
+
+---
+
+## zip() — Iterate Multiple Sequences Together
+
+\`\`\`python
+names  = ["Alice", "Bob", "Carol"]
+scores = [92, 87, 95]
+
+for name, score in zip(names, scores):
+    print(f"{name}: {score}")
+# Alice: 92
+# Bob: 87
+# Carol: 95
+
+# Unzip
+pairs = [("a", 1), ("b", 2), ("c", 3)]
+letters, numbers = zip(*pairs)
+\`\`\`
+
+---
+
+## List Comprehensions — The Pythonic Loop
+
+Replace loops with expressive one-liners:
+
+\`\`\`python
+# Basic: [expression for item in iterable]
+squares = [x**2 for x in range(10)]
+# [0, 1, 4, 9, 16, 25, 36, 49, 64, 81]
+
+# With filter: [expression for item in iterable if condition]
+even_squares = [x**2 for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+
+# Dict comprehension
+word_lengths = {word: len(word) for word in ["hello", "world", "python"]}
+# {"hello": 5, "world": 5, "python": 6}
+
+# Set comprehension
+unique_lengths = {len(word) for word in ["hi", "hello", "hi", "hey"]}
+# {2, 3, 5}
+\`\`\`
+
+---
+
+## while Loops — When You Don't Know the Count
+
+\`\`\`python
+# Retry logic
+attempts = 0
+success = False
+while not success and attempts < 5:
+    success = try_connect()
+    attempts += 1
+
+# Game loop
+playing = True
+while playing:
+    action = input("Move (q=quit): ")
+    if action == "q":
+        playing = False
+    else:
+        process_move(action)
+\`\`\`
+
+---
+
+## break, continue, else
+
+\`\`\`python
+# break — exit loop early
+for n in range(100):
+    if n * n > 50:
+        print(f"First square > 50: {n}² = {n**2}")
+        break
+
+# continue — skip this iteration
+for n in range(10):
+    if n % 2 == 0:
+        continue  # skip even
+    print(n)  # 1 3 5 7 9
+
+# for-else — runs when loop completes WITHOUT break
+for user in users:
+    if user.id == target_id:
+        print("Found!")
+        break
+else:
+    print("User not found")  # only runs if no break
+\`\`\`
+
+---
+
+## itertools — Power Iteration Tools
+
+\`\`\`python
+import itertools
+
+# chain — combine iterables
+list(itertools.chain([1,2], [3,4], [5]))  # [1,2,3,4,5]
+
+# combinations / permutations
+list(itertools.combinations("ABC", 2))   # [("A","B"),("A","C"),("B","C")]
+list(itertools.permutations("ABC", 2))   # 6 pairs
+
+# groupby — group consecutive equal elements
+data = [("a", 1), ("a", 2), ("b", 1), ("b", 2)]
+for key, group in itertools.groupby(data, key=lambda x: x[0]):
+    print(key, list(group))
+
+# islice — lazy slice of any iterator
+for n in itertools.islice(itertools.count(0), 5):
+    print(n)  # 0 1 2 3 4
+
+# product — cartesian product
+for x, y in itertools.product(range(3), range(3)):
+    print(x, y)  # 0,0  0,1  0,2  1,0  ...
+\`\`\``,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: pyDL1.id,
+            type: "code",
+            prompt: "Use enumerate() to print each item from ['red', 'green', 'blue'] in format '0: red', '1: green', '2: blue'.",
+            answer: "0: red\n1: green\n2: blue",
+            starterCode: "colors = ['red', 'green', 'blue']\n# Use enumerate\n",
+            language: "python",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "0: red\n1: green\n2: blue" }]),
+            order: 1,
+          },
+          {
+            lessonId: pyDL1.id,
+            type: "code",
+            prompt: "Use a list comprehension to generate a list of squares of even numbers from 1 to 10. Print the sum.",
+            answer: "220",
+            starterCode: "# List comprehension: squares of even numbers 1-10\n",
+            language: "python",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "220" }]),
+            order: 2,
+          },
+        ],
+      });
+
+      const pyDL2 = await prisma.lesson.create({
+        data: {
+          moduleId: pyM2.id,
+          title: "Iterators & Generators",
+          order: 2,
+          type: "theory",
+          content: `# Iterators & Generators in Python
+
+## The Iterator Protocol
+
+Python's \`for\` loop works with anything that is **iterable** — anything with an \`__iter__()\` method that returns an **iterator** with a \`__next__()\` method.
+
+\`\`\`python
+# What a for loop actually does:
+it = iter([1, 2, 3])    # calls __iter__()
+next(it)                 # 1
+next(it)                 # 2
+next(it)                 # 3
+next(it)                 # raises StopIteration
+\`\`\`
+
+---
+
+## Custom Iterator
+
+\`\`\`python
+class CountUp:
+    def __init__(self, start, end):
+        self.current = start
+        self.end = end
+
+    def __iter__(self):
+        return self  # the object itself is the iterator
+
+    def __next__(self):
+        if self.current > self.end:
+            raise StopIteration
+        value = self.current
+        self.current += 1
+        return value
+
+for n in CountUp(1, 5):
+    print(n)  # 1 2 3 4 5
+\`\`\`
+
+---
+
+## Generators — The Clean Way
+
+Generator functions use \`yield\` instead of \`return\`:
+
+\`\`\`python
+def count_up(start, end):
+    current = start
+    while current <= end:
+        yield current       # pause and send value to caller
+        current += 1
+
+for n in count_up(1, 5):
+    print(n)  # 1 2 3 4 5
+\`\`\`
+
+Same result as the class above — far less code!
+
+---
+
+## Generator Expressions
+
+Like list comprehensions, but **lazy** (compute on demand):
+
+\`\`\`python
+# List comprehension — creates ALL values in memory immediately
+squares_list = [x**2 for x in range(1_000_000)]  # 8MB in memory
+
+# Generator expression — creates values one at a time
+squares_gen = (x**2 for x in range(1_000_000))   # almost no memory!
+
+# Use when you only iterate once
+total = sum(x**2 for x in range(1_000_000))      # memory efficient
+\`\`\`
+
+---
+
+## Infinite Generators
+
+\`\`\`python
+def natural_numbers():
+    n = 1
+    while True:         # runs forever — but lazily!
+        yield n
+        n += 1
+
+def take(gen, n):
+    result = []
+    for val in gen:
+        result.append(val)
+        if len(result) == n:
+            break
+    return result
+
+print(take(natural_numbers(), 10))  # [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+\`\`\`
+
+---
+
+## yield from — Delegating to Sub-generators
+
+\`\`\`python
+def flatten(nested):
+    for item in nested:
+        if isinstance(item, list):
+            yield from flatten(item)   # delegate to recursive call
+        else:
+            yield item
+
+print(list(flatten([1, [2, 3], [4, [5, 6]]])))
+# [1, 2, 3, 4, 5, 6]
+\`\`\`
+
+---
+
+## Practical Patterns
+
+### Processing large files without loading them all into memory:
+
+\`\`\`python
+def read_chunks(filename, chunk_size=1024):
+    with open(filename, "r") as f:
+        while chunk := f.read(chunk_size):
+            yield chunk
+
+# Each chunk is processed and discarded before loading the next
+for chunk in read_chunks("huge_file.txt"):
+    process(chunk)
+\`\`\`
+
+### Pipeline of generators:
+
+\`\`\`python
+def read_lines(filename):
+    with open(filename) as f:
+        yield from f
+
+def filter_empty(lines):
+    return (line for line in lines if line.strip())
+
+def to_upper(lines):
+    return (line.upper() for line in lines)
+
+# Compose the pipeline — nothing runs until we consume it!
+pipeline = to_upper(filter_empty(read_lines("data.txt")))
+for line in pipeline:
+    print(line)
+\`\`\``,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: pyDL2.id,
+            type: "code",
+            prompt: "Write a generator function called fibonacci() that yields the Fibonacci sequence. Print the first 8 numbers separated by spaces (0 1 1 2 3 5 8 13).",
+            answer: "0 1 1 2 3 5 8 13",
+            starterCode: "def fibonacci():\n    a, b = 0, 1\n    # yield values...\n\n# print first 8 separated by space\n",
+            language: "python",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "0 1 1 2 3 5 8 13" }]),
+            order: 1,
+          },
+        ],
+      });
+
+      const pyDL3 = await prisma.lesson.create({
+        data: {
+          moduleId: pyM2.id,
+          title: "Lists, Dicts & Sets In Depth",
+          order: 3,
+          type: "theory",
+          content: `# Lists, Dicts & Sets In Depth
+
+## List Methods — Complete Reference
+
+\`\`\`python
+nums = [3, 1, 4, 1, 5, 9, 2, 6]
+
+# Adding / removing
+nums.append(7)          # add to end
+nums.insert(0, 0)       # insert at index
+nums.extend([8, 9])     # add multiple items
+nums.pop()              # remove & return last
+nums.pop(0)             # remove & return at index
+nums.remove(1)          # remove first occurrence of value
+del nums[2]             # remove by index
+
+# Searching
+nums.index(5)           # index of first 5
+nums.count(1)           # how many 1s?
+5 in nums               # True/False
+
+# Sorting
+nums.sort()                         # in-place, ascending
+nums.sort(reverse=True)             # in-place, descending
+nums.sort(key=lambda x: -x)         # custom sort key
+sorted_copy = sorted(nums)          # returns new list
+
+# Other
+nums.reverse()          # in-place reverse
+nums.copy()             # shallow copy
+nums.clear()            # remove all elements
+len(nums)               # length
+\`\`\`
+
+### Slicing
+
+\`\`\`python
+lst = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+lst[2:5]     # [2, 3, 4]
+lst[:3]      # [0, 1, 2]
+lst[7:]      # [7, 8, 9]
+lst[-3:]     # [7, 8, 9]
+lst[::2]     # [0, 2, 4, 6, 8]   (every 2nd)
+lst[::-1]    # [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]  (reversed!)
+\`\`\`
+
+---
+
+## Dictionary Methods — Complete Reference
+
+\`\`\`python
+d = {"a": 1, "b": 2, "c": 3}
+
+# Getting values
+d["a"]              # 1 (KeyError if missing)
+d.get("z", 0)       # 0 (safe default)
+
+# Setting values
+d["d"] = 4
+d.setdefault("e", 5)  # set only if key doesn't exist
+
+# Removing
+del d["a"]
+value = d.pop("b")      # remove & return value
+d.popitem()             # remove & return last item
+
+# Iterating
+d.keys()                # dict_keys(["c", "d", ...])
+d.values()              # dict_values([3, 4, ...])
+d.items()               # dict_items([("c",3), ...])
+
+for key, value in d.items():
+    print(f"{key} -> {value}")
+
+# Updating
+d.update({"x": 10, "y": 20})
+merged = {**d, **other_dict}   # merge dicts
+
+# Checking
+"a" in d            # True/False (checks keys)
+len(d)              # number of items
+\`\`\`
+
+### defaultdict — Automatic Default Values
+
+\`\`\`python
+from collections import defaultdict
+
+# Count occurrences
+word_count = defaultdict(int)
+for word in "the quick brown fox the fox".split():
+    word_count[word] += 1  # no KeyError on first access
+# {"the": 2, "quick": 1, "brown": 1, "fox": 2}
+
+# Group items
+groups = defaultdict(list)
+for item in [("a", 1), ("b", 2), ("a", 3)]:
+    groups[item[0]].append(item[1])
+# {"a": [1, 3], "b": [2]}
+\`\`\`
+
+---
+
+## Set Operations
+
+\`\`\`python
+a = {1, 2, 3, 4}
+b = {3, 4, 5, 6}
+
+a | b     # union        {1,2,3,4,5,6}
+a & b     # intersection {3,4}
+a - b     # difference   {1,2}
+a ^ b     # symmetric diff {1,2,5,6}
+a <= b    # is subset?
+a >= b    # is superset?
+
+# Useful for deduplication
+unique = list(set([1, 2, 2, 3, 3, 3]))  # [1, 2, 3]
+\`\`\`
+
+---
+
+## collections Module
+
+\`\`\`python
+from collections import Counter, deque, namedtuple, OrderedDict
+
+# Counter — count hashable items
+words = "apple banana apple cherry banana apple".split()
+count = Counter(words)           # Counter({"apple":3,"banana":2,"cherry":1})
+count.most_common(2)             # [("apple",3), ("banana",2)]
+
+# deque — efficient queue/stack
+q = deque([1, 2, 3])
+q.appendleft(0)    # [0,1,2,3]
+q.popleft()        # 0,  queue is [1,2,3]
+q.append(4)        # [1,2,3,4]
+q.pop()            # 4
+
+# namedtuple — lightweight object
+Point = namedtuple("Point", ["x", "y"])
+p = Point(3, 4)
+p.x, p.y    # 3, 4 (named access)
+\`\`\``,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: pyDL3.id,
+            type: "code",
+            prompt: "Count how many times each character appears in 'mississippi'. Print the count of 's' only.",
+            answer: "4",
+            starterCode: "from collections import Counter\nword = 'mississippi'\n# Count characters and print count of 's'\n",
+            language: "python",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "4" }]),
+            order: 1,
+          },
+          {
+            lessonId: pyDL3.id,
+            type: "output-predict",
+            prompt: "What is the output?\n```python\na = {1, 2, 3, 4}\nb = {3, 4, 5, 6}\nprint(len(a & b))\n```",
+            answer: "2",
+            order: 2,
+          },
+        ],
+      });
+
+      const pyDL4 = await prisma.lesson.create({
+        data: {
+          moduleId: pyM2.id,
+          title: "Python Standard Library",
+          order: 4,
+          type: "theory",
+          content: `# Python Standard Library
+
+Python comes with "batteries included" — a massive standard library. Here are the most useful modules.
+
+## os & pathlib — File System
+
+\`\`\`python
+import os
+from pathlib import Path
+
+# Current directory
+os.getcwd()                         # "/home/user/project"
+
+# Path operations (modern pathlib)
+p = Path("/home/user/project")
+p / "src" / "main.py"               # Path("/home/user/project/src/main.py")
+p.exists()                          # True/False
+p.is_file()
+p.is_dir()
+p.stem                              # "main" (name without extension)
+p.suffix                            # ".py"
+
+# Read/write files
+path = Path("data.txt")
+path.write_text("Hello, World!")
+content = path.read_text()
+
+# List directory
+for f in Path(".").iterdir():
+    print(f.name)
+
+# Glob (find files matching pattern)
+for path in Path("src").glob("**/*.py"):
+    print(path)
+\`\`\`
+
+---
+
+## json — Data Serialization
+
+\`\`\`python
+import json
+
+# Python dict → JSON string
+data = {"name": "Alice", "scores": [92, 87, 95], "active": True}
+text = json.dumps(data, indent=2)   # pretty-printed
+print(text)
+# {
+#   "name": "Alice",
+#   "scores": [92, 87, 95],
+#   "active": true
+# }
+
+# JSON string → Python dict
+parsed = json.loads(text)
+parsed["name"]  # "Alice"
+
+# Read/write JSON files
+with open("data.json", "w") as f:
+    json.dump(data, f, indent=2)
+
+with open("data.json") as f:
+    loaded = json.load(f)
+\`\`\`
+
+---
+
+## datetime — Dates & Times
+
+\`\`\`python
+from datetime import datetime, date, timedelta
+
+# Current time
+now = datetime.now()
+today = date.today()
+
+# Creating dates
+d = datetime(2025, 6, 15, 10, 30, 0)
+
+# Formatting
+d.strftime("%Y-%m-%d %H:%M")        # "2025-06-15 10:30"
+d.strftime("%B %d, %Y")             # "June 15, 2025"
+
+# Parsing
+dt = datetime.strptime("2025-06-15", "%Y-%m-%d")
+
+# Arithmetic
+tomorrow = today + timedelta(days=1)
+delta = datetime(2025, 12, 31) - datetime.now()
+delta.days                           # days until New Year
+\`\`\`
+
+---
+
+## re — Regular Expressions
+
+\`\`\`python
+import re
+
+text = "Contact us at support@example.com or sales@company.org"
+
+# Find all emails
+emails = re.findall(r"[\\w.+-]+@[\\w-]+\\.[\\w.]+", text)
+# ["support@example.com", "sales@company.org"]
+
+# Check if pattern matches
+if re.match(r"^\\d{4}-\\d{2}-\\d{2}$", "2025-06-15"):
+    print("Valid date format")
+
+# Replace
+clean = re.sub(r"<[^>]+>", "", "<h1>Hello</h1>")  # "Hello"
+
+# Split on multiple delimiters
+parts = re.split(r"[,;|]", "a,b;c|d")  # ["a","b","c","d"]
+\`\`\`
+
+---
+
+## sys — System Access
+
+\`\`\`python
+import sys
+
+# Command line arguments
+script_name = sys.argv[0]
+args = sys.argv[1:]           # arguments after script name
+
+# Python version
+sys.version_info              # sys.version_info(major=3, minor=12, ...)
+
+# Exit program
+sys.exit(0)                   # exit with code 0 (success)
+sys.exit(1)                   # exit with code 1 (error)
+
+# Write to stderr
+print("Error!", file=sys.stderr)
+\`\`\`
+
+---
+
+## random — Random Numbers
+
+\`\`\`python
+import random
+
+random.random()                     # float [0.0, 1.0)
+random.randint(1, 10)               # int between 1 and 10 inclusive
+random.choice(["a","b","c"])        # random element
+random.shuffle(my_list)             # in-place shuffle
+random.sample(my_list, k=3)        # 3 unique random elements
+
+# Reproducible results (for testing)
+random.seed(42)
+\`\`\`
+
+---
+
+## math — Mathematical Functions
+
+\`\`\`python
+import math
+
+math.sqrt(16)           # 4.0
+math.pow(2, 10)         # 1024.0
+math.floor(3.7)         # 3
+math.ceil(3.2)          # 4
+math.log(100, 10)       # 2.0  (log base 10)
+math.log2(1024)         # 10.0
+math.pi                 # 3.141592653589793
+math.e                  # 2.718281828459045
+math.inf                # float("inf")
+math.factorial(10)      # 3628800
+\`\`\`
+
+---
+
+## functools — Higher-Order Functions
+
+\`\`\`python
+from functools import reduce, lru_cache, partial
+
+# reduce — fold (same as JS reduce)
+total = reduce(lambda acc, x: acc + x, [1,2,3,4,5], 0)  # 15
+
+# lru_cache — automatic memoization
+@lru_cache(maxsize=None)
+def fib(n):
+    if n <= 1: return n
+    return fib(n - 1) + fib(n - 2)
+
+fib(100)  # instant! (without cache: would take forever)
+
+# partial — pre-fill arguments
+from functools import partial
+def power(base, exp): return base ** exp
+square = partial(power, exp=2)
+cube   = partial(power, exp=3)
+square(5)  # 25
+cube(3)    # 27
+\`\`\``,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: pyDL4.id,
+            type: "quiz",
+            prompt: "Which Python standard library module handles JSON?",
+            options: JSON.stringify(["data", "json", "serial", "format"]),
+            answer: "json",
+            order: 1,
+          },
+          {
+            lessonId: pyDL4.id,
+            type: "code",
+            prompt: "Import math and print the floor of math.sqrt(50). (Expected: 7)",
+            answer: "7",
+            starterCode: "import math\n# Print floor of sqrt(50)\n",
+            language: "python",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "7" }]),
+            order: 2,
+          },
+        ],
+      });
+
+      const pyDL5 = await prisma.lesson.create({
+        data: {
+          moduleId: pyM2.id,
+          title: "Algorithms in Python",
+          order: 5,
+          type: "theory",
+          content: `# Algorithms in Python
+
+## Why Algorithms Matter
+
+Choosing the right algorithm is the difference between code that runs in 1ms or 1 hour.
+
+## Big O — What It Is
+
+Big O describes the **worst-case growth rate** of an algorithm:
+
+| Complexity | Name | n=100 | n=10,000 |
+|-----------|------|-------|----------|
+| O(1) | Constant | 1 | 1 |
+| O(log n) | Logarithmic | 7 | 14 |
+| O(n) | Linear | 100 | 10,000 |
+| O(n log n) | Log-linear | 664 | 132,877 |
+| O(n²) | Quadratic | 10,000 | 100,000,000 |
+
+---
+
+## Searching
+
+### Linear Search — O(n)
+
+\`\`\`python
+def linear_search(arr, target):
+    for i, val in enumerate(arr):
+        if val == target:
+            return i
+    return -1
+
+linear_search([5, 3, 8, 1, 9], 8)  # 2
+\`\`\`
+
+### Binary Search — O(log n)
+
+**Requires sorted input.** Cuts search space in half each step:
+
+\`\`\`python
+def binary_search(arr, target):
+    left, right = 0, len(arr) - 1
+
+    while left <= right:
+        mid = (left + right) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return -1
+
+# Python built-in: bisect module
+import bisect
+sorted_arr = [1, 3, 5, 7, 9, 11]
+pos = bisect.bisect_left(sorted_arr, 7)  # 3
+\`\`\`
+
+---
+
+## Sorting
+
+### Python's .sort() / sorted() — O(n log n)
+
+Python uses **Timsort** — a hybrid merge sort / insertion sort. Use it!
+
+\`\`\`python
+nums = [3, 1, 4, 1, 5, 9]
+nums.sort()                    # in-place
+sorted_nums = sorted(nums)     # returns new list
+
+# Sort by key
+people = [{"name": "Bob", "age": 30}, {"name": "Alice", "age": 25}]
+people.sort(key=lambda p: p["age"])
+
+# Sort strings by length
+words = ["banana", "fig", "cherry", "apple"]
+sorted(words, key=len)          # ["fig", "apple", "banana", "cherry"]
+sorted(words, key=len, reverse=True)  # longest first
+\`\`\`
+
+### Bubble Sort — O(n²) — Educational Only
+
+\`\`\`python
+def bubble_sort(arr):
+    a = arr.copy()
+    n = len(a)
+    for i in range(n):
+        for j in range(n - i - 1):
+            if a[j] > a[j + 1]:
+                a[j], a[j + 1] = a[j + 1], a[j]  # swap
+    return a
+\`\`\`
+
+### Merge Sort — O(n log n)
+
+\`\`\`python
+def merge_sort(arr):
+    if len(arr) <= 1:
+        return arr
+    mid = len(arr) // 2
+    left  = merge_sort(arr[:mid])
+    right = merge_sort(arr[mid:])
+    return merge(left, right)
+
+def merge(left, right):
+    result, i, j = [], 0, 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            result.append(left[i]); i += 1
+        else:
+            result.append(right[j]); j += 1
+    return result + left[i:] + right[j:]
+\`\`\`
+
+---
+
+## Recursion & Memoization
+
+\`\`\`python
+# Naive fibonacci — exponential O(2^n)
+def fib_naive(n):
+    if n <= 1: return n
+    return fib_naive(n-1) + fib_naive(n-2)
+
+# Memoized — O(n)
+from functools import lru_cache
+
+@lru_cache(maxsize=None)
+def fib(n):
+    if n <= 1: return n
+    return fib(n-1) + fib(n-2)
+
+fib(100)  # 354224848179261915075 — instant!
+\`\`\`
+
+---
+
+## Two-Pointer Technique — O(n)
+
+Solve many sorted-array problems in one pass:
+
+\`\`\`python
+def two_sum_sorted(arr, target):
+    """Find two indices that sum to target (arr is sorted)"""
+    left, right = 0, len(arr) - 1
+    while left < right:
+        current_sum = arr[left] + arr[right]
+        if current_sum == target:
+            return left, right
+        elif current_sum < target:
+            left += 1
+        else:
+            right -= 1
+    return None
+
+two_sum_sorted([1, 3, 5, 7, 9], 10)  # (1, 3) → 3+7=10
+\`\`\`
+
+---
+
+## Sliding Window — O(n)
+
+Efficient for contiguous subarray problems:
+
+\`\`\`python
+def max_sum_subarray(arr, k):
+    """Maximum sum of k consecutive elements"""
+    window_sum = sum(arr[:k])
+    max_sum = window_sum
+
+    for i in range(k, len(arr)):
+        window_sum += arr[i] - arr[i - k]   # slide window
+        max_sum = max(max_sum, window_sum)
+
+    return max_sum
+
+max_sum_subarray([2, 1, 5, 1, 3, 2], 3)  # 9  (5+1+3)
+\`\`\``,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: pyDL5.id,
+            type: "code",
+            prompt: "Implement binary_search(arr, target) that returns the index of target in sorted arr, or -1. Print binary_search([1,3,5,7,9,11,13], 9).",
+            answer: "4",
+            starterCode: "def binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n    # your code\n\nprint(binary_search([1,3,5,7,9,11,13], 9))\n",
+            language: "python",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "4" }]),
+            order: 1,
+          },
+          {
+            lessonId: pyDL5.id,
+            type: "quiz",
+            prompt: "What sorting algorithm does Python's built-in sort use?",
+            options: JSON.stringify(["QuickSort", "BubbleSort", "Timsort", "HeapSort"]),
+            answer: "Timsort",
+            order: 2,
+          },
+        ],
+      });
+    }
+
+    // ── JAVA DEEP DIVE ────────────────────────────────────────────────────
+    if (javaLang) {
+      const javaM2 = await prisma.module.create({
+        data: {
+          languageId: javaLang.id,
+          title: "Java Deep Dive",
+          description: "Arrays, ArrayList, String methods, iterators, and collections",
+          order: 2,
+        },
+      });
+
+      const javaDL1 = await prisma.lesson.create({
+        data: {
+          moduleId: javaM2.id,
+          title: "Arrays & ArrayList",
+          order: 1,
+          type: "theory",
+          content: `# Arrays & ArrayList in Java
+
+## Arrays — Fixed Size
+
+\`\`\`java
+// Declaration and initialization
+int[] nums = {3, 1, 4, 1, 5};
+String[] names = new String[5]; // 5 nulls
+int[] zeros = new int[10];      // 10 zeros
+
+// Access
+System.out.println(nums[0]);    // 3
+System.out.println(nums.length); // 5
+
+// Iterate
+for (int n : nums) {
+    System.out.println(n);
+}
+
+// 2D arrays
+int[][] grid = {{1,2,3},{4,5,6},{7,8,9}};
+System.out.println(grid[1][2]); // 6
+\`\`\`
+
+### Arrays Utility Class
+
+\`\`\`java
+import java.util.Arrays;
+
+int[] a = {5, 3, 8, 1};
+Arrays.sort(a);                          // [1,3,5,8]
+System.out.println(Arrays.toString(a)); // [1, 3, 5, 8]
+int idx = Arrays.binarySearch(a, 5);   // 2
+int[] copy = Arrays.copyOf(a, a.length);
+Arrays.fill(copy, 0);                   // [0,0,0,0]
+boolean eq = Arrays.equals(a, copy);    // false
+\`\`\`
+
+---
+
+## ArrayList — Dynamic Size
+
+\`\`\`java
+import java.util.ArrayList;
+import java.util.Collections;
+
+ArrayList<String> fruits = new ArrayList<>();
+fruits.add("apple");
+fruits.add("banana");
+fruits.add(1, "cherry"); // insert at index 1
+
+System.out.println(fruits.get(0));      // "apple"
+System.out.println(fruits.size());      // 3
+
+fruits.remove("banana");                // by value
+fruits.remove(0);                       // by index
+
+// Search
+fruits.contains("apple");              // true
+fruits.indexOf("apple");               // index or -1
+
+// Sort
+Collections.sort(fruits);
+Collections.reverse(fruits);
+
+// Iterate
+for (String fruit : fruits) {
+    System.out.println(fruit);
+}
+
+// Iterator
+Iterator<String> it = fruits.iterator();
+while (it.hasNext()) {
+    System.out.println(it.next());
+}
+\`\`\`
+
+---
+
+## HashMap — Key-Value Store
+
+\`\`\`java
+import java.util.HashMap;
+import java.util.Map;
+
+HashMap<String, Integer> scores = new HashMap<>();
+scores.put("Alice", 92);
+scores.put("Bob", 87);
+
+System.out.println(scores.get("Alice"));       // 92
+System.out.println(scores.getOrDefault("Dave", 0)); // 0
+
+scores.containsKey("Bob");   // true
+scores.size();               // 2
+
+// Iterate entries
+for (Map.Entry<String, Integer> entry : scores.entrySet()) {
+    System.out.println(entry.getKey() + ": " + entry.getValue());
+}
+\`\`\`
+
+---
+
+## Collections Framework Overview
+
+| Interface | Impl | Duplicates | Ordered | Sorted |
+|-----------|------|-----------|---------|--------|
+| List | ArrayList | Yes | Yes | No |
+| List | LinkedList | Yes | Yes | No |
+| Set | HashSet | No | No | No |
+| Set | TreeSet | No | No | Yes |
+| Map | HashMap | Keys: No | No | No |
+| Map | TreeMap | Keys: No | No | Yes (keys)|
+| Queue | PriorityQueue | Yes | Yes | Yes |`,
+        },
+      });
+
+      await prisma.exercise.createMany({
+        data: [
+          {
+            lessonId: javaDL1.id,
+            type: "code",
+            prompt: "Create an ArrayList<Integer> with values [5, 2, 8, 1, 9]. Sort it with Collections.sort() and print the first element.",
+            answer: "1",
+            starterCode: "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        ArrayList<Integer> nums = new ArrayList<>();\n        // Add 5,2,8,1,9, sort, print first\n    }\n}",
+            language: "java",
+            testCases: JSON.stringify([{ input: "", expectedOutput: "1" }]),
+            order: 1,
+          },
+        ],
+      });
+
+      await prisma.lesson.create({
+        data: {
+          moduleId: javaM2.id,
+          title: "String Methods",
+          order: 2,
+          type: "theory",
+          content: `# String Methods in Java
+
+Strings are immutable in Java. Every method returns a NEW string.
+
+## Essential Methods
+
+\`\`\`java
+String s = "  Hello, World!  ";
+
+// Length and access
+s.length()              // 18
+s.charAt(7)             // 'W'
+s.indexOf("World")      // 9
+s.lastIndexOf("l")      // 13
+
+// Case conversion  
+s.toUpperCase()         // "  HELLO, WORLD!  "
+s.toLowerCase()         // "  hello, world!  "
+
+// Trimming
+s.trim()                // "Hello, World!"
+s.strip()               // "Hello, World!" (Unicode-aware)
+s.stripLeading()        // "Hello, World!  "
+s.stripTrailing()       // "  Hello, World!"
+
+// Substring
+s.trim().substring(7)        // "World!"
+s.trim().substring(0, 5)     // "Hello"
+
+// Contains / starts / ends
+s.contains("World")     // true
+s.startsWith("  H")     // true
+s.endsWith("!  ")       // true
+
+// Replace
+s.replace("World", "Java")   // "  Hello, Java!  "
+s.replaceAll("\\\\s+", " ")    // collapse whitespace
+
+// Split
+"a,b,c,d".split(",")    // ["a","b","c","d"]
+"hello world".split(" ") // ["hello","world"]
+
+// Join
+String.join(", ", "Alice", "Bob", "Carol") // "Alice, Bob, Carol"
+String.join("-", List.of("a","b","c"))      // "a-b-c"
+
+// Check
+s.isEmpty()             // false (has spaces)
+s.isBlank()             // false (has non-space chars)
+"".isEmpty()            // true
+
+// Comparison
+"hello".equals("hello")            // true
+"hello".equalsIgnoreCase("HELLO")  // true
+"apple".compareTo("banana")        // negative (a < b)
+\`\`\`
+
+## StringBuilder — For Efficient Concatenation
+
+\`\`\`java
+// BAD — creates a new String object each iteration: O(n²)
+String result = "";
+for (int i = 0; i < 1000; i++) {
+    result += i;  // don't do this!
+}
+
+// GOOD — StringBuilder is mutable: O(n)
+StringBuilder sb = new StringBuilder();
+for (int i = 0; i < 1000; i++) {
+    sb.append(i);
+}
+String result = sb.toString();
+
+// More StringBuilder methods
+StringBuilder sb2 = new StringBuilder("Hello");
+sb2.append(", World!");         // "Hello, World!"
+sb2.insert(5, " Beautiful");   // insert
+sb2.delete(5, 15);             // delete
+sb2.reverse();                  // reverse
+sb2.length();                   // length
+\`\`\`
+
+## String.format() and Formatted Strings
+
+\`\`\`java
+String name = "Alice";
+int score = 95;
+
+// String.format
+String msg = String.format("%-10s scored %d%%", name, score);
+// "Alice      scored 95%"
+
+// Formatted (Java 15+)
+String msg2 = "Name: %s, Score: %d".formatted(name, score);
+
+// printf (for console output)
+System.out.printf("%-10s | %5d%n", name, score);
+\`\`\``,
+        },
+      });
+
+      await prisma.lesson.create({
+        data: {
+          moduleId: javaM2.id,
+          title: "Stream API & Functional Java",
+          order: 3,
+          type: "theory",
+          content: `# Stream API & Functional Java
+
+The Stream API (Java 8+) lets you process collections with a functional, pipeline-based style.
+
+## Creating Streams
+
+\`\`\`java
+import java.util.stream.*;
+
+// From collection
+List<Integer> nums = List.of(1, 2, 3, 4, 5);
+Stream<Integer> stream = nums.stream();
+
+// From array
+Arrays.stream(new int[]{1, 2, 3});
+
+// Range
+IntStream.range(0, 10);      // 0..9
+IntStream.rangeClosed(1, 10); // 1..10
+\`\`\`
+
+## Transformations (Intermediate Operations)
+
+These are **lazy** — nothing runs until a terminal operation is called.
+
+\`\`\`java
+List<String> words = List.of("hello", "world", "java", "stream");
+
+words.stream()
+    .filter(w -> w.length() > 4)        // keep words with length > 4
+    .map(String::toUpperCase)           // transform to upper case
+    .sorted()                           // sort
+    .forEach(System.out::println);
+// HELLO
+// STREAM
+// WORLD
+\`\`\`
+
+## Terminal Operations
+
+\`\`\`java
+List<Integer> nums = List.of(1, 2, 3, 4, 5, 6);
+
+// Collect to list
+List<Integer> evens = nums.stream()
+    .filter(n -> n % 2 == 0)
+    .collect(Collectors.toList());     // [2, 4, 6]
+
+// Count
+long count = nums.stream()
+    .filter(n -> n > 3)
+    .count();                           // 3
+
+// Sum / Average
+int sum     = nums.stream().mapToInt(Integer::intValue).sum(); // 21
+double avg  = nums.stream().mapToInt(Integer::intValue).average().getAsDouble(); // 3.5
+
+// Find
+Optional<Integer> first = nums.stream()
+    .filter(n -> n > 4)
+    .findFirst();                       // Optional[5]
+
+// Match
+boolean anyAbove5 = nums.stream().anyMatch(n -> n > 5);  // true
+boolean allPos    = nums.stream().allMatch(n -> n > 0);  // true
+
+// Reduce
+int product = nums.stream()
+    .reduce(1, (a, b) -> a * b);      // 720
+\`\`\`
+
+## Grouping & Collecting
+
+\`\`\`java
+import java.util.stream.Collectors;
+
+List<String> words = List.of("apple", "ant", "banana", "bear", "cherry");
+
+// Group by first letter
+Map<Character, List<String>> grouped = words.stream()
+    .collect(Collectors.groupingBy(w -> w.charAt(0)));
+// {a=[apple, ant], b=[banana, bear], c=[cherry]}
+
+// Count by category
+Map<Character, Long> counts = words.stream()
+    .collect(Collectors.groupingBy(w -> w.charAt(0), Collectors.counting()));
+// {a=2, b=2, c=1}
+
+// Join to string
+String joined = words.stream()
+    .collect(Collectors.joining(", ", "[", "]"));
+// "[apple, ant, banana, bear, cherry]"
+\`\`\``,
+        },
+      });
+    }
+
+    // ── C# DEEP DIVE ──────────────────────────────────────────────────────
+    if (csLang) {
+      const csM2 = await prisma.module.create({
+        data: {
+          languageId: csLang.id,
+          title: "C# Deep Dive",
+          description: "LINQ, collections, delegates, async/await, and algorithms",
+          order: 2,
+        },
+      });
+
+      await prisma.lesson.create({
+        data: {
+          moduleId: csM2.id,
+          title: "LINQ — Language Integrated Query",
+          order: 1,
+          type: "theory",
+          content: `# LINQ — Language Integrated Query
+
+LINQ lets you query collections (and databases) with a clean, SQL-like syntax.
+
+## Two Syntaxes
+
+\`\`\`csharp
+var numbers = new List<int> { 1, 2, 3, 4, 5, 6 };
+
+// Query syntax (SQL-like)
+var evens = from n in numbers
+            where n % 2 == 0
+            select n;
+
+// Method syntax (Lambda — more common)
+var evens2 = numbers.Where(n => n % 2 == 0);
+\`\`\`
+
+## Core LINQ Methods
+
+\`\`\`csharp
+var nums = new[] { 3, 1, 4, 1, 5, 9, 2, 6 };
+
+// Filtering
+nums.Where(n => n > 4)                    // [5, 9, 6]
+
+// Transforming
+nums.Select(n => n * 2)                   // [6,2,8,2,10,18,4,12]
+
+// Sorting
+nums.OrderBy(n => n)                      // ascending
+nums.OrderByDescending(n => n)            // descending
+
+// Aggregate
+nums.Count()                             // 8
+nums.Sum()                               // 31
+nums.Average()                           // 3.875
+nums.Min()                               // 1
+nums.Max()                               // 9
+
+// Checking
+nums.Any(n => n > 8)                     // true
+nums.All(n => n > 0)                     // true
+
+// Finding
+nums.First(n => n > 4)                   // 5
+nums.FirstOrDefault(n => n > 100)        // 0 (default int)
+nums.Single(n => n == 9)                 // 9 (throws if != 1 match)
+
+// Transforming collections
+nums.ToList()
+nums.ToArray()
+nums.ToDictionary(n => n, n => n * n)    // {3:9, 1:1, ...}
+\`\`\`
+
+## Chaining
+
+\`\`\`csharp
+var students = new List<Student>
+{
+    new("Alice", 92, "A"),
+    new("Bob",   45, "F"),
+    new("Carol", 78, "B"),
+    new("Dave",  88, "B"),
+};
+
+var topBStudents = students
+    .Where(s => s.Grade == "B")
+    .OrderByDescending(s => s.Score)
+    .Select(s => s.Name)
+    .ToList();
+// ["Dave", "Carol"]
+\`\`\`
+
+## GroupBy
+
+\`\`\`csharp
+var byGrade = students
+    .GroupBy(s => s.Grade)
+    .ToDictionary(
+        g => g.Key,
+        g => g.Select(s => s.Name).ToList()
+    );
+// { "A": ["Alice"], "F": ["Bob"], "B": ["Carol", "Dave"] }
+\`\`\`
+
+## SelectMany — Flatten
+
+\`\`\`csharp
+var nested = new[] { new[]{1,2,3}, new[]{4,5}, new[]{6} };
+
+var flat = nested.SelectMany(arr => arr).ToArray();
+// [1, 2, 3, 4, 5, 6]
+\`\`\``,
+        },
+      });
+
+      await prisma.lesson.create({
+        data: {
+          moduleId: csM2.id,
+          title: "Async/Await & Tasks",
+          order: 2,
+          type: "theory",
+          content: `# Async/Await & Tasks in C#
+
+## The Problem with Synchronous I/O
+
+\`\`\`csharp
+// This BLOCKS the thread for 2 seconds
+Thread.Sleep(2000);  // nothing else can run
+
+// This doesn't block — other code runs during the wait
+await Task.Delay(2000);
+\`\`\`
+
+## async/await Basics
+
+\`\`\`csharp
+// Mark method with async
+// Return Task<T> for methods that return a value
+// Return Task for methods that don't
+public async Task<string> FetchUserAsync(int id)
+{
+    // await suspends this method, freeing the thread
+    var response = await httpClient.GetAsync($"/api/users/{id}");
+    return await response.Content.ReadAsStringAsync();
+}
+
+// Call it
+string user = await FetchUserAsync(42);
+\`\`\`
+
+## Running Tasks in Parallel
+
+\`\`\`csharp
+// Sequential — takes 3 seconds total
+var a = await FetchDataAsync("a");  // 1s
+var b = await FetchDataAsync("b");  // 1s
+var c = await FetchDataAsync("c");  // 1s
+
+// Parallel — takes 1 second total
+var taskA = FetchDataAsync("a");
+var taskB = FetchDataAsync("b");
+var taskC = FetchDataAsync("c");
+var (a, b, c) = await (taskA, taskB, taskC);
+
+// Or with array
+var results = await Task.WhenAll(taskA, taskB, taskC);
+\`\`\`
+
+## Error Handling
+
+\`\`\`csharp
+try
+{
+    var data = await FetchDataAsync("http://example.com");
+    Process(data);
+}
+catch (HttpRequestException ex)
+{
+    Console.WriteLine($"Network error: {ex.Message}");
+}
+catch (TaskCanceledException)
+{
+    Console.WriteLine("Request timed out");
+}
+finally
+{
+    // Always runs
+    Console.WriteLine("Done");
+}
+\`\`\`
+
+## CancellationToken — Cancel Long Operations
+
+\`\`\`csharp
+var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+try
+{
+    var result = await FetchDataAsync("url", cts.Token);
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("Cancelled or timed out");
+}
+\`\`\``,
+        },
+      });
+    }
+
+    // ── C++ DEEP DIVE ──────────────────────────────────────────────────────
+    if (cppLang) {
+      const cppM2 = await prisma.module.create({
+        data: {
+          languageId: cppLang.id,
+          title: "C++ Deep Dive",
+          description: "STL containers, iterators, algorithms, and smart pointers",
+          order: 2,
+        },
+      });
+
+      await prisma.lesson.create({
+        data: {
+          moduleId: cppM2.id,
+          title: "STL Containers & Algorithms",
+          order: 1,
+          type: "theory",
+          content: `# STL Containers & Algorithms
+
+The **Standard Template Library** (STL) provides ready-made data structures and algorithms.
+
+## Sequence Containers
+
+### vector — Dynamic Array
+
+\`\`\`cpp
+#include <vector>
+#include <algorithm>
+
+vector<int> v = {3, 1, 4, 1, 5};
+
+v.push_back(9);          // add to end
+v.pop_back();            // remove from end
+v.insert(v.begin(), 0); // insert at front
+v.erase(v.begin());     // erase first element
+
+cout << v.size();        // length
+cout << v[0];            // element access
+cout << v.front();       // first
+cout << v.back();        // last
+
+// Iterate
+for (auto& n : v) cout << n << " ";
+
+// Sort
+sort(v.begin(), v.end());                  // ascending
+sort(v.begin(), v.end(), greater<int>());  // descending
+
+// Binary search (must be sorted)
+bool found = binary_search(v.begin(), v.end(), 5);
+\`\`\`
+
+### array — Fixed-Size Array
+
+\`\`\`cpp
+#include <array>
+
+array<int, 5> a = {1, 2, 3, 4, 5};
+a.size();    // 5
+a[2];        // 3
+a.at(10);    // throws out_of_range
+a.fill(0);   // set all to 0
+\`\`\`
+
+## Associative Containers
+
+\`\`\`cpp
+#include <map>
+#include <set>
+#include <unordered_map>
+
+// map — sorted by key, O(log n)
+map<string, int> scores;
+scores["Alice"] = 92;
+scores["Bob"]   = 87;
+scores.count("Alice");     // 1 if exists
+for (auto& [name, score] : scores) { ... }
+
+// unordered_map — hash map, O(1) average
+unordered_map<string, int> fast_scores;
+fast_scores["Alice"] = 92;
+fast_scores.find("Alice") != fast_scores.end();  // exists check
+
+// set — unique sorted values
+set<int> s = {5, 3, 8, 1, 5};  // {1, 3, 5, 8}
+s.insert(7);
+s.count(5);    // 1 if exists
+\`\`\`
+
+## STL Algorithms
+
+\`\`\`cpp
+#include <algorithm>
+#include <numeric>
+
+vector<int> v = {5, 2, 8, 1, 9, 3};
+
+// Find
+auto it = find(v.begin(), v.end(), 8);  // iterator
+if (it != v.end()) cout << "Found at " << (it - v.begin());
+
+// Count
+count(v.begin(), v.end(), 5);            // 1
+
+// Transform (like map)
+vector<int> doubled(v.size());
+transform(v.begin(), v.end(), doubled.begin(), [](int n){ return n*2; });
+
+// Accumulate (like reduce)
+int sum = accumulate(v.begin(), v.end(), 0);    // 28
+int product = accumulate(v.begin(), v.end(), 1, multiplies<int>());
+
+// min/max
+*min_element(v.begin(), v.end());    // 1
+*max_element(v.begin(), v.end());    // 9
+
+// Reverse
+reverse(v.begin(), v.end());
+
+// Remove duplicates (must be sorted)
+sort(v.begin(), v.end());
+v.erase(unique(v.begin(), v.end()), v.end());
+\`\`\`
+
+## Iterators
+
+\`\`\`cpp
+vector<int> v = {1, 2, 3, 4, 5};
+
+// Iterator types
+auto it = v.begin();      // points to first
+auto end = v.end();       // points past last
+auto rit = v.rbegin();    // reverse iterator
+
+// Advance
+++it;                     // move forward
+advance(it, 2);           // move N steps
+int n = *it;              // dereference (get value)
+
+// Range (C++20)
+for (int n : v | views::filter([](int n){ return n % 2 == 0; })) {
+    cout << n;  // 2 4
+}
+\`\`\``,
+        },
+      });
+
+      await prisma.lesson.create({
+        data: {
+          moduleId: cppM2.id,
+          title: "Smart Pointers & Memory",
+          order: 2,
+          type: "theory",
+          content: `# Smart Pointers & Memory Management
+
+Manual memory management is error-prone. Smart pointers manage memory automatically.
+
+## Raw Pointers — What Can Go Wrong
+
+\`\`\`cpp
+// Memory leak — forgot delete
+void bad() {
+    int* p = new int(42);
+    if (someCondition) return;  // p never deleted!
+    delete p;
+}
+
+// Dangling pointer — use after delete
+int* p = new int(5);
+delete p;
+*p = 10;  // undefined behavior!
+
+// Double free
+delete p;
+delete p;  // crash!
+\`\`\`
+
+## unique_ptr — Single Ownership
+
+\`\`\`cpp
+#include <memory>
+
+// Auto-deleted when goes out of scope
+unique_ptr<int> p = make_unique<int>(42);
+cout << *p;        // 42
+p.reset();         // manually delete and set to nullptr
+// p is automatically deleted when function returns
+
+// With classes
+unique_ptr<Dog> dog = make_unique<Dog>("Rex");
+dog->bark();
+// Automatically deleted here — no memory leak!
+
+// Transfer ownership (can't copy, only move)
+unique_ptr<Dog> dog2 = move(dog);  // dog is now nullptr
+\`\`\`
+
+## shared_ptr — Shared Ownership
+
+\`\`\`cpp
+// Reference counted — deleted when last owner is gone
+shared_ptr<int> p1 = make_shared<int>(42);
+shared_ptr<int> p2 = p1;       // both point to same object
+p1.use_count();                // 2
+
+p1.reset();                    // p1 no longer points to it
+p2.use_count();                // 1
+// Object deleted when p2 goes out of scope
+\`\`\`
+
+## weak_ptr — Non-Owning Reference
+
+\`\`\`cpp
+// Avoids circular reference memory leaks
+shared_ptr<int> strong = make_shared<int>(42);
+weak_ptr<int> weak = strong;       // doesn't increase count
+
+weak.use_count();     // doesn't count weak refs
+weak.expired();       // true if object is deleted
+
+if (auto locked = weak.lock()) {   // safely get a shared_ptr
+    cout << *locked;
+} else {
+    cout << "Object is gone";
+}
+\`\`\`
+
+## RAII — Resource Acquisition Is Initialization
+
+The core C++ idiom: tie resource lifetime to object lifetime.
+
+\`\`\`cpp
+class FileGuard {
+    FILE* file;
+public:
+    FileGuard(const char* path) {
+        file = fopen(path, "r");
+    }
+    ~FileGuard() {
+        if (file) fclose(file);  // always closed, even if exception!
+    }
+    FILE* get() { return file; }
+};
+
+void process() {
+    FileGuard f("data.txt");     // opens file
+    read_data(f.get());
+}  // destructor called here, file always closed
+\`\`\`
+
+## Rule of Thumb
+
+- Use \`unique_ptr\` by default (single owner)
+- Use \`shared_ptr\` for shared ownership
+- Use \`weak_ptr\` to break reference cycles
+- Use \`make_unique\` / \`make_shared\` (not \`new\`!)
+- **Never use raw \`new\`/\`delete\`** in modern C++`,
+        },
+      });
+    }
+
+    console.log("✅ Deep-dive modules seeded!");
+  } else {
+    console.log("Deep-dive modules already exist. Skipping.");
   }
 
   console.log("✅ Seed completed successfully!");
