@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
@@ -102,7 +102,7 @@ export default function LessonPage() {
     if (!lesson) return;
     const bms = getBookmarks();
     if (bookmarked) {
-      saveBookmarks(bms.filter((b) => b.lessonId === lessonId));
+      saveBookmarks(bms.filter((b) => b.lessonId !== lessonId));
       setBookmarked(false);
     } else {
       const entry: BookmarkEntry = {
@@ -118,11 +118,33 @@ export default function LessonPage() {
     }
   }, [lesson, lessonId, slug, bookmarked]);
 
+  // ── Time tracking ────────────────────────────────────────────────────
+  const timeRef = useRef(0);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    timeRef.current = 0;
+    intervalRef.current = setInterval(() => {
+      timeRef.current += 30;
+      api.trackTime(lessonId, 30).catch(() => {});
+    }, 30000);
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      if (timeRef.current > 0) {
+        const remaining = timeRef.current % 30;
+        if (remaining > 0) api.trackTime(lessonId, remaining).catch(() => {});
+      }
+    };
+  }, [lessonId]);
+
   const handleComplete = async () => {
     setCompleting(true);
     try {
-      await api.completeLesson(lessonId);
-      setLesson((prev: any) => ({ ...prev, completed: true }));
+      const res = await api.completeLesson(lessonId);
+      setLesson((prev: any) => ({
+        ...prev,
+        completed: res.toggled === "completed",
+      }));
     } catch (err) {
       console.error(err);
     }
@@ -195,19 +217,15 @@ export default function LessonPage() {
               >
                 {bookmarked ? <BookmarkCheck className="h-5 w-5" /> : <Bookmark className="h-5 w-5" />}
               </button>
-              {lesson.completed ? (
-                <span className="flex items-center gap-2 text-sm font-medium text-emerald-400">
-                  <CheckCircle2 className="h-5 w-5" /> Completed
-                </span>
-              ) : (
-                <button
-                  onClick={handleComplete}
-                  className="btn-primary"
-                  disabled={completing}
-                >
-                  {completing ? "Saving..." : "Mark Complete"}
-                </button>
-              )}
+              <button
+                onClick={handleComplete}
+                className={lesson.completed ? "btn-secondary flex items-center gap-2" : "btn-primary"}
+                disabled={completing}
+              >
+                {completing ? "Saving..." : lesson.completed ? (
+                  <><CheckCircle2 className="h-4 w-4 text-emerald-400" /> Completed — Undo</>
+                ) : "Mark Complete"}
+              </button>
             </div>
           </div>
         </div>

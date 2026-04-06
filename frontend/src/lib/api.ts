@@ -83,6 +83,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ lessonId }),
     }),
+  trackTime: (lessonId: string, seconds: number) =>
+    request<any>("/progress/track-time", {
+      method: "POST",
+      body: JSON.stringify({ lessonId, seconds }),
+    }),
 
   getProgress: () => request<any>("/progress"),
 
@@ -137,6 +142,14 @@ export const api = {
     request<any>("/classrooms/assignments", { method: "POST", body: JSON.stringify({ classroomId, title, description, exerciseIds, dueDate }) }),
   submitAssignment: (assignmentId: string) =>
     request<any>(`/classrooms/assignments/${assignmentId}/submit`, { method: "POST" }),
+  assignLesson: (classroomId: string, lessonId: string, title?: string, note?: string, dueDate?: string) =>
+    request<any>("/classrooms/assign-lesson", { method: "POST", body: JSON.stringify({ classroomId, lessonId, title, note, dueDate }) }),
+  getStudentProgress: (classroomId: string) =>
+    request<any>(`/classrooms/${classroomId}/students/progress`),
+  getGradeBulletin: (classroomId: string) =>
+    request<any>(`/classrooms/${classroomId}/grades`),
+  removeStudent: (classroomId: string, userId: string) =>
+    request<any>(`/classrooms/${classroomId}/members/${userId}`, { method: "DELETE" }),
 
   // Exams
   getExams: (languageId?: string) => request<any[]>(`/exams${languageId ? `?languageId=${languageId}` : ""}`),
@@ -145,6 +158,27 @@ export const api = {
   submitExam: (id: string, answers: { exerciseId: string; answer: string }[]) =>
     request<any>(`/exams/${id}/submit`, { method: "POST", body: JSON.stringify({ answers }) }),
   getExamAttempts: (examId: string) => request<any[]>(`/exams/${examId}/attempts`),
+  createExam: (data: {
+    languageId: string;
+    classroomId?: string;
+    title: string;
+    description?: string;
+    timeLimit: number;
+    passThreshold: number;
+    isPractice: boolean;
+    questions: {
+      type: string;
+      prompt: string;
+      description?: string;
+      options?: string[];
+      answer: string;
+      starterCode?: string;
+      language?: string;
+      difficulty?: string;
+      points?: number;
+    }[];
+  }) => request<any>("/exams/create", { method: "POST", body: JSON.stringify(data) }),
+  deleteExam: (id: string) => request<any>(`/exams/${id}`, { method: "DELETE" }),
 
   // Certificates
   getCertificates: () => request<any[]>("/certificates"),

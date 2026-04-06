@@ -34,6 +34,7 @@ model User {
   classroomsOwned    Classroom[]         @relation("ClassroomTeacher")
   classroomMembers   ClassroomMember[]
   assignmentSubmissions AssignmentSubmission[]
+  examsCreated       Exam[]              @relation("ExamsCreated")
   examAttempts       ExamAttempt[]
   certificates       Certificate[]
   achievements       UserAchievement[]
@@ -92,10 +93,11 @@ model Lesson {
   type      String   @default("theory")
   createdAt DateTime @default(now())
 
-  module    Module            @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  exercises Exercise[]
-  progress  UserProgress[]
-  bookmarks Bookmark[]
+  module            Module            @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  exercises         Exercise[]
+  progress          UserProgress[]
+  bookmarks         Bookmark[]
+  lessonAssignments LessonAssignment[]
 
   @@map("lessons")
 }
@@ -133,6 +135,7 @@ model UserProgress {
   lessonId    String
   completed   Boolean   @default(false)
   completedAt DateTime?
+  timeSpent   Int       @default(0) // seconds spent on this lesson
   createdAt   DateTime  @default(now())
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -196,17 +199,18 @@ model Bookmark {
 
 model Flashcard {
   id         String   @id @default(cuid())
-  userId     String
+  userId     String?
   languageId String
   front      String   // question side
   back       String   // answer side
+  isPremade  Boolean  @default(false) // true = system flashcard
   interval   Int      @default(1)   // days until next review
   easeFactor Float    @default(2.5) // SM-2 ease factor
   nextReview DateTime @default(now())
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
   language Language           @relation(fields: [languageId], references: [id], onDelete: Cascade)
   reviews  FlashcardReview[]
 
@@ -239,11 +243,27 @@ model Classroom {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  teacher     User              @relation("ClassroomTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
-  members     ClassroomMember[]
-  assignments Assignment[]
+  teacher           User                @relation("ClassroomTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  members           ClassroomMember[]
+  assignments       Assignment[]
+  lessonAssignments LessonAssignment[]
 
   @@map("classrooms")
+}
+
+model LessonAssignment {
+  id          String    @id @default(cuid())
+  classroomId String
+  lessonId    String
+  title       String?    // optional override title
+  note        String?    // teacher note to students
+  dueDate     DateTime?
+  createdAt   DateTime  @default(now())
+
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@map("lesson_assignments")
 }
 
 model ClassroomMember {
@@ -311,14 +331,17 @@ model AssignmentSubmission {
 model Exam {
   id            String   @id @default(cuid())
   languageId    String
+  creatorId     String?  // null = system exam, set = teacher-created
   title         String
   description   String?
   timeLimit     Int      // minutes
   passThreshold Float    @default(70) // percentage to pass
   isPractice    Boolean  @default(false)
+  classroomId   String?  // if scoped to a classroom
   createdAt     DateTime @default(now())
 
   language  Language       @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  creator   User?          @relation("ExamsCreated", fields: [creatorId], references: [id], onDelete: SetNull)
   questions ExamQuestion[]
   attempts  ExamAttempt[]
 

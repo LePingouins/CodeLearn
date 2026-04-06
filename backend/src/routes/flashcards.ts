@@ -17,11 +17,16 @@ const reviewSchema = z.object({
   rating: z.number().min(1).max(5),
 });
 
-// GET /api/flashcards — all flashcards for user
+// GET /api/flashcards — all flashcards for user (own + premade)
 router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const flashcards = await prisma.flashcard.findMany({
-      where: { userId: req.userId! },
+      where: {
+        OR: [
+          { userId: req.userId! },
+          { isPremade: true },
+        ],
+      },
       include: { language: { select: { name: true, slug: true, color: true } } },
       orderBy: { nextReview: "asc" },
     });
@@ -37,7 +42,10 @@ router.get("/due", authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const flashcards = await prisma.flashcard.findMany({
       where: {
-        userId: req.userId!,
+        OR: [
+          { userId: req.userId! },
+          { isPremade: true },
+        ],
         nextReview: { lte: new Date() },
       },
       include: { language: { select: { name: true, slug: true, color: true } } },

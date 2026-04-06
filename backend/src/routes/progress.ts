@@ -5,7 +5,7 @@ import { authenticate, AuthRequest } from "../middleware/auth";
 const router = Router();
 const prisma = new PrismaClient();
 
-// POST /api/progress/complete — mark a lesson as completed
+// POST /api/progress/complete — toggle lesson completion
 router.post("/complete", authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { lessonId } = req.body;
@@ -20,10 +20,30 @@ router.post("/complete", authenticate, async (req: AuthRequest, res: Response) =
       return;
     }
 
+    // Check if already completed → toggle off
+    const existing = await prisma.userProgress.findUnique({
+      where: { userId_lessonId: { userId: req.userId!, lessonId } },
+    });
+
+    if (existing && existing.completed) {
+      // Un-complete: remove completion and deduct XP
+      const progress = await prisma.userProgress.update({
+        where: { id: existing.id },
+        data: { completed: false, completedAt: null },
+      });
+
+      await prisma.user.update({
+        where: { id: req.userId! },
+        data: { xp: { decrement: 50 } },
+      });
+
+      res.json({ ...progress, toggled: "uncompleted" });
+      return;
+    }
+
+    // Mark as completed
     const progress = await prisma.userProgress.upsert({
-      where: {
-        userId_lessonId: { userId: req.userId!, lessonId },
-      },
+      where: { userId_lessonId: { userId: req.userId!, lessonId } },
       update: { completed: true, completedAt: new Date() },
       create: {
         userId: req.userId!,
@@ -33,16 +53,37 @@ router.post("/complete", authenticate, async (req: AuthRequest, res: Response) =
       },
     });
 
-    // Award XP
     await prisma.user.update({
       where: { id: req.userId! },
       data: { xp: { increment: 50 } },
     });
 
-    res.json(progress);
+    res.json({ ...progress, toggled: "completed" });
   } catch (error) {
     console.error("Progress error:", error);
     res.status(500).json({ error: "Failed to update progress" });
+  }
+});
+
+// POST /api/progress/track-time — track time spent on a lesson
+router.post("/track-time", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { lessonId, seconds } = req.body;
+    if (!lessonId || typeof seconds !== "number" || seconds < 0) {
+      res.status(400).json({ error: "lessonId and seconds (number) are required" });
+      return;
+    }
+
+    const progress = await prisma.userProgress.upsert({
+      where: { userId_lessonId: { userId: req.userId!, lessonId } },
+      update: { timeSpent: { increment: Math.min(seconds, 3600) } },
+      create: { userId: req.userId!, lessonId, timeSpent: Math.min(seconds, 3600) },
+    });
+
+    res.json(progress);
+  } catch (error) {
+    console.error("Track time error:", error);
+    res.status(500).json({ error: "Failed to track time" });
   }
 });
 

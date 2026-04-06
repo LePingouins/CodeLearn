@@ -6,6 +6,171 @@ import { authenticate, AuthRequest } from "../middleware/auth";
 const router = Router();
 const prisma = new PrismaClient();
 
+// ═══════════════════════════════════════════════════════════════════════
+//  EXAM CREATOR (Teacher)
+// ═══════════════════════════════════════════════════════════════════════
+
+const createExamSchema = z.object({
+  languageId: z.string(),
+  classroomId: z.string().optional(),
+  title: z.string().min(2).max(200),
+  description: z.string().max(2000).optional(),
+  timeLimit: z.number().min(1).max(300),
+  passThreshold: z.number().min(0).max(100).default(70),
+  isPractice: z.boolean().default(false),
+  questions: z.array(z.object({
+    type: z.enum(["quiz", "code", "fill-blank", "output-predict"]),
+    prompt: z.string().min(1),
+    description: z.string().optional(),
+    options: z.any().optional(),
+    answer: z.string().min(1),
+    starterCode: z.string().optional(),
+    language: z.string().optional(),
+    difficulty: z.enum(["easy", "medium", "hard"]).default("medium"),
+    points: z.number().min(1).default(1),
+  })).min(1),
+});
+
+// POST /api/exams/create — teacher creates a custom exam
+router.post("/create", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    // Verify teacher role
+    const user = await prisma.user.findUnique({ where: { id: req.userId! } });
+    if (!user || (user.role !== "teacher" && user.role !== "admin")) {
+      res.status(403).json({ error: "Only teachers can create exams" });
+      return;
+    }
+
+    const parsed = createExamSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.errors[0].message });
+      return;
+    }
+
+    const { languageId, classroomId, title, description, timeLimit, passThreshold, isPractice, questions } = parsed.data;
+
+    // If classroom scoped, verify teacher owns it
+    if (classroomId) {
+      const classroom = await prisma.classroom.findFirst({
+        where: { id: classroomId, teacherId: req.userId! },
+      });
+      if (!classroom) {
+        res.status(403).json({ error: "You don't own this classroom" });
+        return;
+      }
+    }
+
+    // Create exercises first, then link them to exam questions
+    const exam = await prisma.exam.create({
+      data: {
+        languageId,
+        creatorId: req.userId!,
+        classroomId: classroomId || null,
+        title,
+        description,
+        timeLimit,
+        passThreshold,
+        isPractice,
+      },
+    });
+
+    // Create each exercise and link as exam question
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+
+      // Create a standalone exercise for this question
+      // Find a lesson to attach to (first lesson of the language)
+      const firstLesson = await prisma.lesson.findFirst({
+        where: { module: { languageId } },
+        orderBy: { order: "asc" },
+      });
+
+      if (!firstLesson) {
+        // Cleanup and error
+        await prisma.exam.delete({ where: { id: exam.id } });
+        res.status(400).json({ error: `No lessons found for this language. Cannot create exam questions.` });
+        return;
+      }
+
+      const exercise = await prisma.exercise.create({
+        data: {
+          lessonId: firstLesson.id,
+          type: q.type,
+          prompt: q.prompt,
+          description: q.description,
+          options: q.options,
+          answer: q.answer,
+          starterCode: q.starterCode,
+          language: q.language,
+          difficulty: q.difficulty,
+          order: 9000 + i, // high order so they don't interfere with lesson exercises
+        },
+      });
+
+      await prisma.examQuestion.create({
+        data: {
+          examId: exam.id,
+          exerciseId: exercise.id,
+          order: i,
+          points: q.points,
+        },
+      });
+    }
+
+    // Notify classroom students if scoped
+    if (classroomId) {
+      const members = await prisma.classroomMember.findMany({
+        where: { classroomId },
+        select: { userId: true },
+      });
+      if (members.length > 0) {
+        await prisma.notification.createMany({
+          data: members.map((m: { userId: string }) => ({
+            userId: m.userId,
+            type: "exam_available",
+            title: "New Exam Available",
+            message: `Your teacher created a new exam: "${title}". Good luck!`,
+          })),
+        });
+      }
+    }
+
+    const fullExam = await prisma.exam.findUnique({
+      where: { id: exam.id },
+      include: {
+        questions: { orderBy: { order: "asc" }, include: { exercise: true } },
+        language: { select: { name: true, slug: true, color: true } },
+      },
+    });
+
+    res.status(201).json(fullExam);
+  } catch (error) {
+    console.error("Create exam error:", error);
+    res.status(500).json({ error: "Failed to create exam" });
+  }
+});
+
+// DELETE /api/exams/:id — delete a teacher-created exam
+router.delete("/:id", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const exam = await prisma.exam.findUnique({ where: { id: req.params.id } });
+    if (!exam) {
+      res.status(404).json({ error: "Exam not found" });
+      return;
+    }
+    if (exam.creatorId !== req.userId!) {
+      res.status(403).json({ error: "Only the creator can delete this exam" });
+      return;
+    }
+
+    await prisma.exam.delete({ where: { id: req.params.id } });
+    res.json({ message: "Exam deleted" });
+  } catch (error) {
+    console.error("Delete exam error:", error);
+    res.status(500).json({ error: "Failed to delete exam" });
+  }
+});
+
 // GET /api/exams — list exams (optionally by language)
 router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
   try {

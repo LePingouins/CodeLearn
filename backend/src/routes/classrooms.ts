@@ -20,6 +20,22 @@ const createAssignmentSchema = z.object({
   dueDate: z.string().optional(),
 });
 
+const assignLessonSchema = z.object({
+  classroomId: z.string(),
+  lessonId: z.string(),
+  title: z.string().max(200).optional(),
+  note: z.string().max(2000).optional(),
+  dueDate: z.string().optional(),
+});
+
+// Helper: check if user is teacher of classroom
+async function isTeacher(classroomId: string, userId: string): Promise<boolean> {
+  const classroom = await prisma.classroom.findFirst({
+    where: { id: classroomId, teacherId: userId },
+  });
+  return !!classroom;
+}
+
 // POST /api/classrooms — create a classroom (teacher only)
 router.post("/", authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -137,6 +153,24 @@ router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
             _count: { select: { submissions: true } },
           },
         },
+        lessonAssignments: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            lesson: {
+              select: {
+                id: true,
+                title: true,
+                type: true,
+                module: {
+                  select: {
+                    title: true,
+                    language: { select: { name: true, slug: true, color: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -147,8 +181,8 @@ router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
 
     // Verify access
     const isMember = classroom.members.some((m: any) => m.user.id === req.userId);
-    const isTeacher = classroom.teacher.id === req.userId;
-    if (!isMember && !isTeacher) {
+    const isTeacherUser = classroom.teacher.id === req.userId;
+    if (!isMember && !isTeacherUser) {
       res.status(403).json({ error: "Access denied" });
       return;
     }
@@ -246,6 +280,299 @@ router.post("/assignments/:id/submit", authenticate, async (req: AuthRequest, re
   } catch (error) {
     console.error("Submit assignment error:", error);
     res.status(500).json({ error: "Failed to submit assignment" });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+//  TEACHER: Assign Lessons
+// ═══════════════════════════════════════════════════════════════════════
+
+// POST /api/classrooms/assign-lesson — assign a lesson to classroom students
+router.post("/assign-lesson", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const parsed = assignLessonSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.errors[0].message });
+      return;
+    }
+
+    const { classroomId, lessonId, title, note, dueDate } = parsed.data;
+
+    if (!(await isTeacher(classroomId, req.userId!))) {
+      res.status(403).json({ error: "Only the teacher can assign lessons" });
+      return;
+    }
+
+    const lesson = await prisma.lesson.findUnique({
+      where: { id: lessonId },
+      include: { module: { include: { language: true } } },
+    });
+    if (!lesson) {
+      res.status(404).json({ error: "Lesson not found" });
+      return;
+    }
+
+    const assignment = await prisma.lessonAssignment.create({
+      data: {
+        classroomId,
+        lessonId,
+        title,
+        note,
+        dueDate: dueDate ? new Date(dueDate) : undefined,
+      },
+    });
+
+    // Notify all students in the classroom
+    const members = await prisma.classroomMember.findMany({
+      where: { classroomId },
+      select: { userId: true },
+    });
+
+    if (members.length > 0) {
+      await prisma.notification.createMany({
+        data: members.map((m: { userId: string }) => ({
+          userId: m.userId,
+          type: "lesson_assigned",
+          title: "New Lesson Assigned",
+          message: `Your teacher assigned "${lesson.title}" from ${lesson.module.language.name}. ${note ? `Note: ${note}` : ""}`,
+        })),
+      });
+    }
+
+    res.status(201).json(assignment);
+  } catch (error) {
+    console.error("Assign lesson error:", error);
+    res.status(500).json({ error: "Failed to assign lesson" });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+//  TEACHER: Student Progress Tracking
+// ═══════════════════════════════════════════════════════════════════════
+
+// GET /api/classrooms/:id/students/progress — see who completed what + time spent
+router.get("/:id/students/progress", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!(await isTeacher(req.params.id, req.userId!))) {
+      res.status(403).json({ error: "Only the teacher can view student progress" });
+      return;
+    }
+
+    const members = await prisma.classroomMember.findMany({
+      where: { classroomId: req.params.id },
+      include: { user: { select: { id: true, username: true, avatar: true, xp: true, level: true } } },
+    });
+
+    // Get all lesson assignments for this classroom
+    const lessonAssignments = await prisma.lessonAssignment.findMany({
+      where: { classroomId: req.params.id },
+      include: { lesson: { select: { id: true, title: true } } },
+    });
+
+    const studentIds = members.map((m: any) => m.user.id);
+    const assignedLessonIds = lessonAssignments.map((la: any) => la.lessonId);
+
+    // Get progress for all students on assigned lessons
+    const progressData = await prisma.userProgress.findMany({
+      where: {
+        userId: { in: studentIds },
+        lessonId: { in: assignedLessonIds.length > 0 ? assignedLessonIds : undefined },
+      },
+      select: {
+        userId: true,
+        lessonId: true,
+        completed: true,
+        completedAt: true,
+        timeSpent: true,
+      },
+    });
+
+    // Get assignment submissions
+    const assignmentSubs = await prisma.assignmentSubmission.findMany({
+      where: {
+        userId: { in: studentIds },
+        assignment: { classroomId: req.params.id },
+      },
+      include: { assignment: { select: { id: true, title: true } } },
+    });
+
+    // Get exam attempts for classroom exams
+    const classroomExams = await prisma.exam.findMany({
+      where: { classroomId: req.params.id },
+      select: { id: true, title: true },
+    });
+    const examAttempts = classroomExams.length > 0
+      ? await prisma.examAttempt.findMany({
+          where: {
+            userId: { in: studentIds },
+            examId: { in: classroomExams.map((e: any) => e.id) },
+          },
+          select: { userId: true, examId: true, score: true, passed: true, finishedAt: true },
+        })
+      : [];
+
+    // Build student reports
+    const students = members.map((m: any) => {
+      const studentProgress = progressData.filter((p: any) => p.userId === m.user.id);
+      const completedLessonIds = studentProgress.filter((p: any) => p.completed).map((p: any) => p.lessonId);
+      const totalTimeSpent = studentProgress.reduce((sum: number, p: any) => sum + (p.timeSpent || 0), 0);
+
+      const studentAssignmentSubs = assignmentSubs.filter((s: any) => s.userId === m.user.id);
+      const studentExamAttempts = examAttempts.filter((a: any) => a.userId === m.user.id);
+
+      return {
+        student: m.user,
+        joinedAt: m.joinedAt,
+        lessonProgress: lessonAssignments.map((la: any) => {
+          const prog = studentProgress.find((p: any) => p.lessonId === la.lessonId);
+          return {
+            lessonId: la.lessonId,
+            lessonTitle: la.lesson.title,
+            completed: prog?.completed ?? false,
+            completedAt: prog?.completedAt ?? null,
+            timeSpent: prog?.timeSpent ?? 0,
+          };
+        }),
+        completedCount: completedLessonIds.length,
+        totalAssigned: assignedLessonIds.length,
+        totalTimeSpent,
+        assignmentScores: studentAssignmentSubs.map((s: any) => ({
+          assignmentId: s.assignmentId,
+          assignmentTitle: s.assignment.title,
+          score: s.score,
+          submittedAt: s.submittedAt,
+        })),
+        examScores: studentExamAttempts.map((a: any) => ({
+          examId: a.examId,
+          examTitle: classroomExams.find((e: any) => e.id === a.examId)?.title,
+          score: a.score,
+          passed: a.passed,
+          finishedAt: a.finishedAt,
+        })),
+      };
+    });
+
+    res.json({ students, lessonAssignments, classroomExams });
+  } catch (error) {
+    console.error("Student progress error:", error);
+    res.status(500).json({ error: "Failed to fetch student progress" });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+//  TEACHER: Grade Bulletin
+// ═══════════════════════════════════════════════════════════════════════
+
+// GET /api/classrooms/:id/grades — predefined template of all grades
+router.get("/:id/grades", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!(await isTeacher(req.params.id, req.userId!))) {
+      res.status(403).json({ error: "Only the teacher can view grades" });
+      return;
+    }
+
+    const classroom = await prisma.classroom.findUnique({
+      where: { id: req.params.id },
+      select: { name: true },
+    });
+
+    const members = await prisma.classroomMember.findMany({
+      where: { classroomId: req.params.id },
+      include: { user: { select: { id: true, username: true } } },
+    });
+
+    const studentIds = members.map((m: any) => m.user.id);
+
+    // Get all assignments with submissions
+    const assignments = await prisma.assignment.findMany({
+      where: { classroomId: req.params.id },
+      select: { id: true, title: true },
+      orderBy: { createdAt: "asc" },
+    });
+
+    const assignmentSubs = await prisma.assignmentSubmission.findMany({
+      where: { assignmentId: { in: assignments.map((a: any) => a.id) }, userId: { in: studentIds } },
+    });
+
+    // Get classroom exams with attempts
+    const exams = await prisma.exam.findMany({
+      where: { classroomId: req.params.id },
+      select: { id: true, title: true },
+      orderBy: { createdAt: "asc" },
+    });
+
+    const examAttempts = exams.length > 0
+      ? await prisma.examAttempt.findMany({
+          where: {
+            examId: { in: exams.map((e: any) => e.id) },
+            userId: { in: studentIds },
+            finishedAt: { not: null },
+          },
+          orderBy: { score: "desc" },
+        })
+      : [];
+
+    // Build bulletin rows
+    const bulletin = members.map((m: any) => {
+      const studentId = m.user.id;
+
+      // Assignment grades
+      const assignmentGrades = assignments.map((a: any) => {
+        const sub = assignmentSubs.find((s: any) => s.assignmentId === a.id && s.userId === studentId);
+        return { assignmentId: a.id, title: a.title, score: sub?.score ?? null, submitted: !!sub };
+      });
+
+      // Exam grades (best attempt)
+      const examGrades = exams.map((e: any) => {
+        const best = examAttempts.find((a: any) => a.examId === e.id && a.userId === studentId);
+        return { examId: e.id, title: e.title, score: best?.score ?? null, passed: best?.passed ?? null };
+      });
+
+      // Compute overall average
+      const allScores = [
+        ...assignmentGrades.filter((g: any) => g.score !== null).map((g: any) => g.score),
+        ...examGrades.filter((g: any) => g.score !== null).map((g: any) => g.score),
+      ];
+      const average = allScores.length > 0
+        ? allScores.reduce((sum: number, s: number) => sum + s, 0) / allScores.length
+        : null;
+
+      return {
+        student: m.user,
+        assignmentGrades,
+        examGrades,
+        average,
+      };
+    });
+
+    res.json({
+      classroomName: classroom?.name,
+      assignments: assignments.map((a: any) => ({ id: a.id, title: a.title })),
+      exams: exams.map((e: any) => ({ id: e.id, title: e.title })),
+      bulletin,
+    });
+  } catch (error) {
+    console.error("Grades error:", error);
+    res.status(500).json({ error: "Failed to fetch grades" });
+  }
+});
+
+// DELETE /api/classrooms/:id/members/:userId — teacher removes a student
+router.delete("/:id/members/:userId", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!(await isTeacher(req.params.id, req.userId!))) {
+      res.status(403).json({ error: "Only the teacher can remove members" });
+      return;
+    }
+
+    await prisma.classroomMember.deleteMany({
+      where: { classroomId: req.params.id, userId: req.params.userId },
+    });
+
+    res.json({ message: "Member removed" });
+  } catch (error) {
+    console.error("Remove member error:", error);
+    res.status(500).json({ error: "Failed to remove member" });
   }
 });
 

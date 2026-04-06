@@ -146,6 +146,7 @@ export interface Flashcard {
   languageId: string;
   front: string;
   back: string;
+  isPremade?: boolean;
   interval: number;
   easeFactor: number;
   nextReview: string;
@@ -161,12 +162,32 @@ export interface Classroom {
   _count?: { members: number; assignments: number };
   members?: ClassroomMember[];
   assignments?: Assignment[];
+  lessonAssignments?: LessonAssignment[];
 }
 
 export interface ClassroomMember {
   id: string;
   user: { id: string; username: string; avatar?: string };
   joinedAt: string;
+}
+
+export interface LessonAssignment {
+  id: string;
+  classroomId: string;
+  lessonId: string;
+  title?: string;
+  note?: string;
+  dueDate?: string;
+  createdAt: string;
+  lesson?: {
+    id: string;
+    title: string;
+    type: string;
+    module?: {
+      title: string;
+      language: { name: string; slug: string; color: string };
+    };
+  };
 }
 
 export interface Assignment {
@@ -185,6 +206,8 @@ export interface Exam {
   timeLimit: number;
   passThreshold: number;
   isPractice: boolean;
+  creatorId?: string;
+  classroomId?: string;
   language?: { name: string; slug: string; color: string };
   questions?: ExamQuestion[];
   _count?: { questions: number; attempts: number };
@@ -260,4 +283,48 @@ export interface DailyChallenge {
   language: string;
   answer: string;
   difficulty: string;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  TEACHER DASHBOARD TYPES
+// ═══════════════════════════════════════════════════════════════════════
+
+export interface StudentProgress {
+  student: { id: string; username: string; avatar?: string; xp: number; level: number };
+  joinedAt: string;
+  lessonProgress: {
+    lessonId: string;
+    lessonTitle: string;
+    completed: boolean;
+    completedAt: string | null;
+    timeSpent: number;
+  }[];
+  completedCount: number;
+  totalAssigned: number;
+  totalTimeSpent: number;
+  assignmentScores: {
+    assignmentId: string;
+    assignmentTitle: string;
+    score: number;
+    submittedAt: string;
+  }[];
+  examScores: {
+    examId: string;
+    examTitle: string;
+    score: number;
+    passed: boolean;
+    finishedAt: string;
+  }[];
+}
+
+export interface GradeBulletin {
+  classroomName: string;
+  assignments: { id: string; title: string }[];
+  exams: { id: string; title: string }[];
+  bulletin: {
+    student: { id: string; username: string };
+    assignmentGrades: { assignmentId: string; title: string; score: number | null; submitted: boolean }[];
+    examGrades: { examId: string; title: string; score: number | null; passed: boolean | null }[];
+    average: number | null;
+  }[];
 }
