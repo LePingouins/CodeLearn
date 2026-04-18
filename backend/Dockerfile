@@ -1,18 +1,28 @@
-FROM node:20-slim
-
-RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+# ── Build stage ─────────────────────────────────────────────────────────
+FROM cgr.dev/chainguard/node:latest-dev AS builder
+USER root
 
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci
-
+COPY tsconfig.json ./
 COPY prisma ./prisma/
+RUN npm ci
 RUN npx prisma generate
 
-COPY . .
+COPY src ./src
 RUN npm run build
 
+# ── Production stage (distroless — zero OS CVEs) ──────────────────────
+FROM gcr.io/distroless/nodejs22-debian12
+WORKDIR /app
+
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+COPY prisma ./prisma
+COPY startup.js .
+
+USER nonroot
 EXPOSE 4000
 
-CMD ["sh", "-c", "npx prisma db push --accept-data-loss && npx prisma db seed && node dist/index.js"]
+CMD ["startup.js"]

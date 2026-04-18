@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import { PrismaClient } from "@prisma/client";
+import prisma from "./lib/prisma";
 import authRoutes from "./routes/auth";
 import languageRoutes from "./routes/languages";
 import lessonRoutes from "./routes/lessons";
@@ -22,8 +22,10 @@ import bookmarkRoutes from "./routes/bookmarks";
 import dailyChallengeRoutes from "./routes/dailyChallenge";
 
 const app = express();
-const prisma = new PrismaClient();
 const PORT = process.env.PORT || 4000;
+
+// Trust Nginx reverse proxy — required for correct IP detection in rate limiters
+app.set("trust proxy", 1);
 
 // Middleware
 app.use(helmet());
@@ -44,13 +46,6 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Stricter auth rate limiting
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: { error: "Too many auth attempts. Please try again later." },
-});
-
 // Code execution has stricter rate limiting
 const codeLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 min
@@ -59,7 +54,8 @@ const codeLimiter = rateLimit({
 });
 
 // Routes
-app.use("/api/auth", authLimiter, authRoutes);
+// authLimiter is applied per-route inside auth.ts (login + register only)
+app.use("/api/auth", authRoutes);
 app.use("/api/languages", languageRoutes);
 app.use("/api/lessons", lessonRoutes);
 app.use("/api/exercises", exerciseRoutes);
@@ -80,39 +76,6 @@ app.use("/api/daily-challenge", dailyChallengeRoutes);
 // Health check
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
-
-// Streak update middleware — update streak on any authenticated request
-app.use(async (req: any, _res, next) => {
-  if (req.userId) {
-    try {
-      const user = await prisma.user.findUnique({ where: { id: req.userId } });
-      if (user) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const lastActive = user.lastActiveDate ? new Date(user.lastActiveDate) : null;
-        if (lastActive) lastActive.setHours(0, 0, 0, 0);
-
-        if (!lastActive || lastActive.getTime() !== today.getTime()) {
-          const yesterday = new Date(today);
-          yesterday.setDate(yesterday.getDate() - 1);
-
-          let newStreak = user.streak;
-          if (lastActive && lastActive.getTime() === yesterday.getTime()) {
-            newStreak += 1;
-          } else if (!lastActive || lastActive.getTime() < yesterday.getTime()) {
-            newStreak = 1;
-          }
-
-          await prisma.user.update({
-            where: { id: req.userId },
-            data: { streak: newStreak, lastActiveDate: today },
-          });
-        }
-      }
-    } catch { /* non-critical */ }
-  }
-  next();
 });
 
 // Global error handler
@@ -137,5 +100,3 @@ process.on("SIGTERM", async () => {
   await prisma.$disconnect();
   process.exit(0);
 });
-
-export { prisma };

@@ -1,10 +1,10 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0
-
-RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm && rm -rf /var/lib/apt/lists/*
-RUN useradd -m runner
+FROM mcr.microsoft.com/dotnet/sdk:8.0-alpine
+RUN apk upgrade --no-cache
+RUN apk add --no-cache nodejs
+RUN adduser -D runner
 
 WORKDIR /app
-COPY runner.js .
+COPY --chown=runner:runner runner.js .
 
 USER runner
 EXPOSE 8080

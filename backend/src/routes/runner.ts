@@ -1,10 +1,9 @@
 import { Router, Response } from "express";
-import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import prisma from "../lib/prisma";
 import { authenticate, AuthRequest } from "../middleware/auth";
 
 const router = Router();
-const prisma = new PrismaClient();
 
 const RUNNER_URLS: Record<string, string> = {
   python: "http://codelearn-python-runner:8080/run",

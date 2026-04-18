@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -11,30 +11,36 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"student" | "teacher">("student");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
   const { register } = useAuth();
   const { t } = useLocale();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError("");
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters");
+      submittingRef.current = false;
       return;
     }
 
     setLoading(true);
     try {
-      await register(email, username, password);
+      await register(email, username, password, role);
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.message || "Registration failed");
     } finally {
       setLoading(false);
+      submittingRef.current = false;
     }
   };
 
@@ -63,6 +69,36 @@ export default function RegisterPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Role selector */}
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setRole("student")}
+                className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${
+                  role === "student"
+                    ? "border-brand-500 bg-brand-500/10 text-white"
+                    : "border-surface-700 bg-surface-800 text-surface-400 hover:border-surface-600"
+                }`}
+              >
+                <span className="text-2xl">🎓</span>
+                <span className="text-sm font-medium">I'm a Student</span>
+                <span className="text-xs text-center opacity-70">Learn programming</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole("teacher")}
+                className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${
+                  role === "teacher"
+                    ? "border-brand-500 bg-brand-500/10 text-white"
+                    : "border-surface-700 bg-surface-800 text-surface-400 hover:border-surface-600"
+                }`}
+              >
+                <span className="text-2xl">📚</span>
+                <span className="text-sm font-medium">I'm a Teacher</span>
+                <span className="text-xs text-center opacity-70">Manage classrooms</span>
+              </button>
+            </div>
+
             <div>
               <label className="label">{t("auth.username")}</label>
               <input

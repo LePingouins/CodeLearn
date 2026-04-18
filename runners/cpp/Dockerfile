@@ -1,10 +1,11 @@
-FROM gcc:13
-
-RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm && rm -rf /var/lib/apt/lists/*
+FROM debian:12-slim
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends g++ nodejs \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd -m runner
 
 WORKDIR /app
-COPY runner.js .
+COPY --chown=runner:runner runner.js .
 
 USER runner
 EXPOSE 8080

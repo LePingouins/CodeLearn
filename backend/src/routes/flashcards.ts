@@ -1,10 +1,9 @@
 import { Router, Response } from "express";
-import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import prisma from "../lib/prisma";
 import { authenticate, AuthRequest } from "../middleware/auth";
 
 const router = Router();
-const prisma = new PrismaClient();
 
 const createSchema = z.object({
   languageId: z.string(),
@@ -17,14 +16,23 @@ const reviewSchema = z.object({
   rating: z.number().min(1).max(5),
 });
 
-// GET /api/flashcards — all flashcards for user (own + premade)
+// GET /api/flashcards — all flashcards for user (own + premade that have no user copy yet)
 router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
   try {
+    // Find premade cards the user has already cloned (to exclude the originals)
+    const clonedPremadeIds = await prisma.flashcard
+      .findMany({
+        where: { userId: req.userId!, sourcePremadeId: { not: null } },
+        select: { sourcePremadeId: true },
+      })
+      .then((rows) => rows.map((r) => r.sourcePremadeId as string));
+
     const flashcards = await prisma.flashcard.findMany({
       where: {
         OR: [
           { userId: req.userId! },
-          { isPremade: true },
+          // Include premade cards only when the user has not yet cloned them
+          { isPremade: true, id: { notIn: clonedPremadeIds } },
         ],
       },
       include: { language: { select: { name: true, slug: true, color: true } } },
@@ -40,11 +48,18 @@ router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
 // GET /api/flashcards/due — flashcards due for review
 router.get("/due", authenticate, async (req: AuthRequest, res: Response) => {
   try {
+    const clonedPremadeIds = await prisma.flashcard
+      .findMany({
+        where: { userId: req.userId!, sourcePremadeId: { not: null } },
+        select: { sourcePremadeId: true },
+      })
+      .then((rows) => rows.map((r) => r.sourcePremadeId as string));
+
     const flashcards = await prisma.flashcard.findMany({
       where: {
         OR: [
           { userId: req.userId! },
-          { isPremade: true },
+          { isPremade: true, id: { notIn: clonedPremadeIds } },
         ],
         nextReview: { lte: new Date() },
       },
@@ -89,17 +104,50 @@ router.post("/review", authenticate, async (req: AuthRequest, res: Response) => 
 
     const { flashcardId, rating } = parsed.data;
 
-    const card = await prisma.flashcard.findFirst({
-      where: { id: flashcardId, userId: req.userId! },
+    // Look up the card without userId filter so premade cards are found too
+    const sourceCard = await prisma.flashcard.findUnique({
+      where: { id: flashcardId },
     });
-    if (!card) {
+    if (!sourceCard) {
       res.status(404).json({ error: "Flashcard not found" });
       return;
     }
 
+    // Verify the user can review this card (own it or it's premade)
+    if (!sourceCard.isPremade && sourceCard.userId !== req.userId) {
+      res.status(403).json({ error: "Access denied" });
+      return;
+    }
+
+    // For premade cards: find or create a user-specific copy so SM-2
+    // progress is tracked per-user rather than shared across everyone.
+    let card = sourceCard;
+    if (sourceCard.isPremade) {
+      const existing = await prisma.flashcard.findFirst({
+        where: { userId: req.userId!, sourcePremadeId: sourceCard.id },
+      });
+      if (existing) {
+        card = existing;
+      } else {
+        card = await prisma.flashcard.create({
+          data: {
+            userId: req.userId!,
+            languageId: sourceCard.languageId,
+            front: sourceCard.front,
+            back: sourceCard.back,
+            isPremade: false,
+            sourcePremadeId: sourceCard.id,
+            // Inherit current SM-2 state from the premade template
+            interval: sourceCard.interval,
+            easeFactor: sourceCard.easeFactor,
+            nextReview: sourceCard.nextReview,
+          },
+        });
+      }
+    }
+
     // SM-2 algorithm
-    let { interval, easeFactor } = card;
-    const q = rating; // quality 1-5
+    let { interval, easeFactor } = card;    const q = rating; // quality 1-5
 
     if (q < 3) {
       // Failed — reset interval
@@ -122,11 +170,11 @@ router.post("/review", authenticate, async (req: AuthRequest, res: Response) => 
 
     const [updated] = await Promise.all([
       prisma.flashcard.update({
-        where: { id: flashcardId },
+        where: { id: card.id },
         data: { interval, easeFactor, nextReview },
       }),
       prisma.flashcardReview.create({
-        data: { userId: req.userId!, flashcardId, rating },
+        data: { userId: req.userId!, flashcardId: card.id, rating },
       }),
     ]);
 

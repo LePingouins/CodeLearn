@@ -1,10 +1,9 @@
 import { Router, Response } from "express";
-import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import prisma from "../lib/prisma";
 import { authenticate, AuthRequest } from "../middleware/auth";
 
 const router = Router();
-const prisma = new PrismaClient();
 
 const submitSchema = z.object({
   exerciseId: z.string(),
@@ -39,7 +38,8 @@ router.post("/submit", authenticate, async (req: AuthRequest, res: Response) => 
       const userAnswer = (answer || "").trim().toLowerCase();
       const correctAnswer = exercise.answer.trim().toLowerCase();
       correct = userAnswer === correctAnswer;
-      output = correct ? "Correct!" : `Incorrect. Expected: ${exercise.answer}`;
+      // Never expose the correct answer in the response — that defeats the purpose
+      output = correct ? "Correct!" : "Incorrect — try again.";
     } else if (exercise.type === "code" && code) {
       // Code execution — delegate to runner
       // Return a placeholder; the /api/runner/execute endpoint handles this

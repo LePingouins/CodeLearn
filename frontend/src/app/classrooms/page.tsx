@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { api } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { School, Plus, UserPlus, Users, BookOpen } from "lucide-react";
 
 export default function ClassroomsPage() {
+  const { user } = useAuth();
   const [data, setData] = useState<{ owned: any[]; joined: any[] }>({ owned: [], joined: [] });
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -13,6 +15,8 @@ export default function ClassroomsPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+
+  const isTeacherOrAdmin = user?.role === "teacher" || user?.role === "admin";
 
   useEffect(() => {
     api.getClassrooms().then(setData).catch(console.error).finally(() => setLoading(false));
@@ -72,9 +76,11 @@ export default function ClassroomsPage() {
             <button onClick={() => setShowJoin(true)} className="btn-secondary flex items-center gap-2">
               <UserPlus className="h-4 w-4" /> Join
             </button>
-            <button onClick={() => setShowCreate(true)} className="btn-primary flex items-center gap-2">
-              <Plus className="h-4 w-4" /> Create
-            </button>
+            {isTeacherOrAdmin && (
+              <button onClick={() => setShowCreate(true)} className="btn-primary flex items-center gap-2">
+                <Plus className="h-4 w-4" /> Create
+              </button>
+            )}
           </div>
         </div>
 
@@ -126,7 +132,11 @@ export default function ClassroomsPage() {
             {data.owned.length === 0 && data.joined.length === 0 && (
               <div className="card text-center py-12">
                 <School className="h-12 w-12 text-surface-600 mx-auto mb-4" />
-                <p className="text-surface-400">No classrooms yet. Create one or join with an invite code!</p>
+                <p className="text-surface-400">
+                  {isTeacherOrAdmin
+                    ? "No classrooms yet. Create one and share the invite code with your students!"
+                    : "No classrooms yet. Ask your teacher for an invite code to join!"}
+                </p>
               </div>
             )}
           </>

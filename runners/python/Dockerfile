@@ -1,9 +1,10 @@
-FROM python:3.12-slim
+FROM python:3.12-alpine
+RUN apk upgrade --no-cache
 
-RUN useradd -m -s /bin/bash runner
+RUN adduser -D runner
 WORKDIR /app
 
-COPY runner.py .
+COPY --chown=runner:runner runner.py .
 
 USER runner
 EXPOSE 8080

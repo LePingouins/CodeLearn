@@ -1,33 +1,38 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
-
-function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("codelearn_token");
-}
+// In Docker (behind Nginx) NEXT_PUBLIC_API_URL="/api" — same-origin, cookies work.
+// In local dev (direct ports) set NEXT_PUBLIC_API_URL=http://localhost:4000/api
+// in frontend/.env.local OR add BACKEND_URL=http://localhost:4000 to use
+// the Next.js dev-server proxy defined in next.config.js.
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = getToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(options.headers as Record<string, string>),
   };
 
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
   const res = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers,
+    // Sends the httpOnly session cookie on every request.
+    // Works when the frontend and backend share an origin (via Nginx or
+    // Next.js' built-in rewrite proxy in dev).
+    credentials: "include",
   });
 
   if (res.status === 401) {
     if (typeof window !== "undefined") {
-      localStorage.removeItem("codelearn_token");
-      window.location.href = "/login";
+      const path = window.location.pathname;
+      const isPublic =
+        path === "/login" ||
+        path === "/register" ||
+        path === "/" ||
+        path.startsWith("/certificates/verify");
+      if (!isPublic) {
+        window.location.href = "/login";
+      }
     }
     throw new Error("Unauthorized");
   }
@@ -43,16 +48,19 @@ async function request<T>(
 // Auth
 export const api = {
   login: (email: string, password: string) =>
-    request<{ token: string; user: any }>("/auth/login", {
+    request<{ user: any }>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
 
-  register: (email: string, username: string, password: string) =>
-    request<{ token: string; user: any }>("/auth/register", {
+  register: (email: string, username: string, password: string, role: "student" | "teacher" = "student") =>
+    request<{ user: any }>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, username, password }),
+      body: JSON.stringify({ email, username, password, role }),
     }),
+
+  logout: () =>
+    request<{ message: string }>("/auth/logout", { method: "POST" }),
 
   getMe: () => request<{ user: any }>("/auth/me"),
 

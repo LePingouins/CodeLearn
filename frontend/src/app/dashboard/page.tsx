@@ -23,19 +23,15 @@ import {
 } from "lucide-react";
 
 // ── XP / Level helpers ───────────────────────────────────────────────────
-const XP_PER_LESSON = 50;
-const XP_PER_EXERCISE = 20;
-
-function calcXP(completedLessons: number, completedExercises: number): number {
-  return completedLessons * XP_PER_LESSON + completedExercises * XP_PER_EXERCISE;
-}
+// These are display-only helpers. The authoritative XP value always comes
+// from the server (user.xp) to prevent client/server divergence.
 
 function getLevel(xp: number): number {
   return Math.floor(Math.sqrt(xp / 100)) + 1;
 }
 
 function xpForNextLevel(currentLevel: number): number {
-  return (currentLevel) ** 2 * 100;
+  return currentLevel ** 2 * 100;
 }
 
 function getLevelTitle(level: number): string {
@@ -45,25 +41,6 @@ function getLevelTitle(level: number): string {
   if (level < 15) return "Engineer";
   if (level < 20) return "Expert";
   return "Master";
-}
-
-// ── Streak helper ────────────────────────────────────────────────────────
-function calcStreak(activity: { completedAt: string }[]): number {
-  if (!activity || activity.length === 0) return 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = new Set(
-    activity.map((a) => {
-      const d = new Date(a.completedAt);
-      d.setHours(0, 0, 0, 0);
-      return d.getTime();
-    })
-  );
-  let streak = 0;
-  let check = today.getTime();
-  if (!days.has(check)) check -= 86400000;
-  while (days.has(check)) { streak++; check -= 86400000; }
-  return streak;
 }
 
 // ── Study Timer (Pomodoro) ───────────────────────────────────────────────
@@ -138,6 +115,14 @@ function DailyChallengeWidget() {
 
   if (!challenge) return null;
 
+  // Build the deep-link to the actual lesson if we have enough info
+  const challengeHref =
+    challenge.languageSlug && challenge.lessonId
+      ? `/languages/${challenge.languageSlug}/lessons/${challenge.lessonId}`
+      : challenge.languageSlug
+      ? `/languages/${challenge.languageSlug}`
+      : `/languages`;
+
   return (
     <div className="card border-amber-500/20 bg-gradient-to-br from-amber-500/5 to-transparent">
       <div className="flex items-center gap-3 mb-3">
@@ -150,7 +135,7 @@ function DailyChallengeWidget() {
         </div>
       </div>
       <p className="text-surface-300 text-sm mb-3">{challenge.title}</p>
-      <Link href={`/languages`} className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
+      <Link href={challengeHref} className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
         Take the challenge <ArrowRight className="h-3 w-3" />
       </Link>
     </div>
@@ -179,15 +164,17 @@ export default function DashboardPage() {
   const overallProgress =
     totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
 
-  const completedExercises = progress?.completedExercises || 0;
-  const xp = calcXP(completedLessons, completedExercises);
+  // Use server-authoritative XP / level / streak from the authenticated user
+  // object — these are kept accurate by the backend regardless of which
+  // actions awarded XP (lessons, achievements, exams, etc.).
+  const xp = user?.xp ?? 0;
+  const streak = user?.streak ?? 0;
   const level = getLevel(xp);
   const currentLevelXP = (level - 1) ** 2 * 100;
   const nextLevelXP = xpForNextLevel(level);
   const xpIntoLevel = xp - currentLevelXP;
   const xpNeeded = nextLevelXP - currentLevelXP;
-  const levelPct = Math.round((xpIntoLevel / xpNeeded) * 100);
-  const streak = calcStreak(progress?.recentActivity || []);
+  const levelPct = xpNeeded > 0 ? Math.round((xpIntoLevel / xpNeeded) * 100) : 0;
 
   return (
     <AppShell>
@@ -350,7 +337,7 @@ export default function DashboardPage() {
                       <p className="text-xs text-surface-500">{activity.languageName}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-yellow-500">+{XP_PER_LESSON} XP</span>
+                      <span className="text-xs font-medium text-yellow-500">+50 XP</span>
                       <div className="flex items-center gap-1 text-xs text-surface-500">
                         <Clock className="h-3 w-3" />
                         {formatRelativeDate(activity.completedAt)}

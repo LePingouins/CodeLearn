@@ -1,16 +1,31 @@
 import { Router, Response } from "express";
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import prisma from "../lib/prisma";
 import { authenticate, AuthRequest } from "../middleware/auth";
 
 const router = Router();
-const prisma = new PrismaClient();
 
 const updateProfileSchema = z.object({
   username: z.string().min(3).max(30).regex(/^[a-zA-Z0-9_]+$/).optional(),
   email: z.string().email().optional(),
-  avatar: z.string().max(500).optional(),
+  // Restrict avatar to HTTPS URLs from known patterns to prevent SSRF/open-redirect abuse
+  avatar: z
+    .string()
+    .max(500)
+    .refine(
+      (url) => {
+        if (!url) return true;
+        try {
+          const parsed = new URL(url);
+          return parsed.protocol === "https:";
+        } catch {
+          return false;
+        }
+      },
+      { message: "Avatar must be a valid HTTPS URL" }
+    )
+    .optional(),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(6).max(100).optional(),
 });

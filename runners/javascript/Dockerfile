@@ -1,11 +1,9 @@
-FROM node:20-alpine
+FROM gcr.io/distroless/nodejs22-debian12
 
-RUN adduser -D runner
 WORKDIR /app
-
 COPY runner.js .
 
-USER runner
+USER nonroot
 EXPOSE 8080
 
-CMD ["node", "runner.js"]
+CMD ["runner.js"]

@@ -99,7 +99,9 @@ export default function Sidebar() {
             <p className="truncate text-sm font-medium text-surface-200">
               {user?.username}
             </p>
-            <p className="truncate text-xs text-surface-500">{user?.email}</p>
+            <p className="truncate text-xs text-surface-500">
+              {user?.role === "teacher" ? "👩‍🏫 Teacher" : user?.role === "admin" ? "🛡️ Admin" : "🎓 Student"}
+            </p>
           </div>
           <button
             onClick={logout}

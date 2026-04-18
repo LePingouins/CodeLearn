@@ -1,11 +1,10 @@
 import { Router, Response } from "express";
-import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import crypto from "crypto";
+import prisma from "../lib/prisma";
 import { authenticate, AuthRequest } from "../middleware/auth";
 
 const router = Router();
-const prisma = new PrismaClient();
 
 const createClassSchema = z.object({
   name: z.string().min(2).max(100),
@@ -36,9 +35,19 @@ async function isTeacher(classroomId: string, userId: string): Promise<boolean> 
   return !!classroom;
 }
 
-// POST /api/classrooms — create a classroom (teacher only)
+// POST /api/classrooms — create a classroom (teacher/admin only)
 router.post("/", authenticate, async (req: AuthRequest, res: Response) => {
   try {
+    // Only teachers and admins can own classrooms
+    const requestingUser = await prisma.user.findUnique({
+      where: { id: req.userId! },
+      select: { role: true },
+    });
+    if (!requestingUser || (requestingUser.role !== "teacher" && requestingUser.role !== "admin")) {
+      res.status(403).json({ error: "Only teachers and admins can create classrooms" });
+      return;
+    }
+
     const parsed = createClassSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.errors[0].message });
@@ -280,6 +289,54 @@ router.post("/assignments/:id/submit", authenticate, async (req: AuthRequest, re
   } catch (error) {
     console.error("Submit assignment error:", error);
     res.status(500).json({ error: "Failed to submit assignment" });
+  }
+});
+
+// POST /api/classrooms/assignments/:id/grade — teacher adds feedback / adjusts score
+router.post("/assignments/:id/grade", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { studentId, score, feedback } = req.body;
+    if (!studentId) {
+      res.status(400).json({ error: "studentId is required" });
+      return;
+    }
+
+    const assignment = await prisma.assignment.findUnique({
+      where: { id: req.params.id },
+      select: { classroomId: true },
+    });
+    if (!assignment) {
+      res.status(404).json({ error: "Assignment not found" });
+      return;
+    }
+
+    if (!(await isTeacher(assignment.classroomId, req.userId!))) {
+      res.status(403).json({ error: "Only the teacher can grade submissions" });
+      return;
+    }
+
+    const updatedSchema = {
+      ...(typeof score === "number" && { score }),
+      ...(typeof feedback === "string" && { feedback }),
+      gradedAt: new Date(),
+    };
+
+    const sub = await prisma.assignmentSubmission.upsert({
+      where: { assignmentId_userId: { assignmentId: req.params.id, userId: studentId } },
+      update: updatedSchema,
+      create: {
+        assignmentId: req.params.id,
+        userId: studentId,
+        score: score ?? null,
+        feedback: feedback ?? null,
+        gradedAt: new Date(),
+      },
+    });
+
+    res.json(sub);
+  } catch (error) {
+    console.error("Grade assignment error:", error);
+    res.status(500).json({ error: "Failed to grade assignment" });
   }
 });
 
